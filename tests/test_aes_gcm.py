@@ -1,4 +1,3 @@
-
 from cryptography.exceptions import InvalidTag
 
 from crypto_utils import (
