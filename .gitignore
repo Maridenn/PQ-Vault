@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Cryptographic private keys and secrets
+*.pem
+*.key
+*.priv
+*.p12
+*.pfx
+
+# Keep the keys folder in Git, but not its contents
+keys/*
+!keys/.gitkeep
