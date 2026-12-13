@@ -1,4 +1,3 @@
-#make an application for easier use by using python tkinter
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from pathlib import Path
@@ -8,10 +7,80 @@ from cryptography.exceptions import InvalidTag, UnsupportedAlgorithm
 from mlkem_utils import load_public_key, load_private_key
 from vault import encrypt_file, decrypt_file
 
-KEY_DIRECTORY = Path("keys")
+from key_manager import (
+    generate_my_keys,
+    regenerate_my_keys
+)
+
+#key storage location
+KEY_DIRECTORY = Path("keys/my_keys")
 PUBLIC_KEY_PATH = KEY_DIRECTORY / "public_key.pem"
 PRIVATE_KEY_PATH = KEY_DIRECTORY / "private_key.pem"
 
+#key management
+def generate_keys():
+    try:
+        public_path, private_path = generate_my_keys(
+            KEY_DIRECTORY
+        )
+
+        messagebox.showinfo(
+            "Keys generated",
+            "Your ML-KEM-768 key pair was generated successfully!\n\n"
+            f"Public key:\n{public_path}\n\n"
+            f"Private key:\n{private_path}\n\n"
+            "Keep your private key secure."
+        )
+
+    except FileExistsError as error:
+        messagebox.showwarning(
+            "Keys already exist",
+            str(error) + "\n\n"
+            "Use Regenerate Keys if you intentionally want a new pair."
+        )
+
+    except (ValueError, OSError, UnsupportedAlgorithm) as error:
+        messagebox.showerror("Key generation failed", str(error))
+
+def regenerate_keys():
+    confirmation = messagebox.askyesno(
+        "Confirm key regeneration",
+        "Are you sure you want to regenerate your keys?\n\n"
+        "Your existing key files will be archived first.\n"
+        "Files encrypted for your old public key will still require "
+        "the matching old private key.\n\n"
+        "Continue?"
+    )
+
+    if not confirmation:
+        return
+
+    try:
+        archive_path, public_path, private_path = (
+            regenerate_my_keys(KEY_DIRECTORY)
+        )
+
+        archive_message = (
+            f"Old keys archived at:\n{archive_path}"
+            if archive_path
+            else "No previous keys needed archiving."
+        )
+
+        messagebox.showinfo(
+            "Keys regenerated",
+            "A new key pair was generated successfully!\n\n"
+            f"{archive_message}\n\n"
+            f"New public key:\n{public_path}\n\n"
+            f"New private key:\n{private_path}"
+        )
+
+    except (ValueError, OSError, UnsupportedAlgorithm) as error:
+        messagebox.showerror(
+            "Key regeneration failed",
+            str(error)
+        )
+
+#file encryption
 def encrypt_selected_file():
     input_path = filedialog.askopenfilename(
         title="Select a file to encrypt"
@@ -33,7 +102,7 @@ def encrypt_selected_file():
     try:
         if not PUBLIC_KEY_PATH.exists():
             raise FileNotFoundError(
-                "Public key not found. Generate keys first."
+                "Your public key was not found. Generate keys first."
             )
 
         public_key = load_public_key(PUBLIC_KEY_PATH)
@@ -42,12 +111,14 @@ def encrypt_selected_file():
 
         messagebox.showinfo(
             "Encryption successful",
-            f"Your file was encrypted successfully!\n\nSaved to:\n{output_path}"
+            f"Your file was encrypted successfully!\n\n"
+            f"Saved to:\n{output_path}"
         )
 
     except (ValueError, OSError, UnsupportedAlgorithm) as error:
         messagebox.showerror("Encryption failed", str(error))
 
+#file decryption
 def decrypt_selected_file():
     input_path = filedialog.askopenfilename(
         title="Select a PQ-Vault file",
@@ -71,7 +142,7 @@ def decrypt_selected_file():
     try:
         if not PRIVATE_KEY_PATH.exists():
             raise FileNotFoundError(
-                "Private key not found. Generate keys first."
+                "Your private key was not found. Generate keys first."
             )
 
         private_key = load_private_key(PRIVATE_KEY_PATH)
@@ -80,7 +151,8 @@ def decrypt_selected_file():
 
         messagebox.showinfo(
             "Decryption successful",
-            f"Your file was decrypted successfully!\n\nSaved to:\n{output_path}"
+            f"Your file was decrypted successfully!\n\n"
+            f"Saved to:\n{output_path}"
         )
 
     except InvalidTag:
@@ -93,10 +165,10 @@ def decrypt_selected_file():
     except (ValueError, OSError, UnsupportedAlgorithm) as error:
         messagebox.showerror("Decryption failed", str(error))
 
-#create main window
+#main window
 root = tk.Tk()
 root.title("PQ-Vault | Post-Quantum File Vault")
-root.geometry("520x350")
+root.geometry("520x510")
 root.resizable(False, False)
 
 #app heading
@@ -105,7 +177,7 @@ heading = tk.Label(
     text="PQ-VAULT",
     font=("Arial", 24, "bold")
 )
-heading.pack(pady=(30, 5))
+heading.pack(pady=(20, 5))
 
 subtitle = tk.Label(
     root,
@@ -114,15 +186,47 @@ subtitle = tk.Label(
 )
 subtitle.pack(pady=5)
 
-#instructions
 instructions = tk.Label(
     root,
-    text="Select an operation to protect or recover your files.",
+    text="Manage your keys or select a file operation.",
     font=("Arial", 10)
 )
-instructions.pack(pady=15)
+instructions.pack(pady=10)
 
-#encrypt button
+#key management section
+key_heading = tk.Label(
+    root,
+    text="KEY MANAGEMENT",
+    font=("Arial", 10, "bold")
+)
+key_heading.pack(pady=(5, 2))
+
+generate_button = tk.Button(
+    root,
+    text="Generate Keys",
+    font=("Arial", 11),
+    width=25,
+    command=generate_keys
+)
+generate_button.pack(pady=4)
+
+regenerate_button = tk.Button(
+    root,
+    text="Regenerate Keys",
+    font=("Arial", 11),
+    width=25,
+    command=regenerate_keys
+)
+regenerate_button.pack(pady=4)
+
+#file operations section
+file_heading = tk.Label(
+    root,
+    text="FILE OPERATIONS",
+    font=("Arial", 10, "bold")
+)
+file_heading.pack(pady=(12, 2))
+
 encrypt_button = tk.Button(
     root,
     text="Encrypt File",
@@ -130,9 +234,8 @@ encrypt_button = tk.Button(
     width=25,
     command=encrypt_selected_file
 )
-encrypt_button.pack(pady=10)
+encrypt_button.pack(pady=5)
 
-#decrypt button
 decrypt_button = tk.Button(
     root,
     text="Decrypt File",
@@ -140,7 +243,7 @@ decrypt_button = tk.Button(
     width=25,
     command=decrypt_selected_file
 )
-decrypt_button.pack(pady=10)
+decrypt_button.pack(pady=5)
 
 #exit button
 exit_button = tk.Button(
@@ -149,7 +252,7 @@ exit_button = tk.Button(
     width=15,
     command=root.destroy
 )
-exit_button.pack(pady=15)
+exit_button.pack(pady=12)
 
 #start the application
 root.mainloop()
