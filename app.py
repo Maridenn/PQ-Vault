@@ -1,4 +1,4 @@
-#make an application for easier use
+#make an application for easier use by using python tkinter
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from pathlib import Path

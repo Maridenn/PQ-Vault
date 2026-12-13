@@ -67,37 +67,74 @@ PQ-Vault uses a custom `.pq` file format to combine the information required for
 The proposed initial format is:
 
 ```text
-+----------------------------------+
-| Magic Bytes / Format Version     |
-+----------------------------------+
-| ML-KEM-768 Ciphertext (1088 B)   |
-+----------------------------------+
-| AES-GCM Nonce (12 B)             |
-+----------------------------------+
-| AES-GCM Encrypted Payload        |
-| (Ciphertext + Authentication Tag)|
-+----------------------------------+
++--------------------------------------+
+| Magic Bytes: PQVAULT (7 bytes)       |
++--------------------------------------+
+| Format Version (1 byte)              |
++--------------------------------------+
+| HKDF Salt (16 bytes)                 |
++--------------------------------------+
+| ML-KEM-768 Ciphertext (1088 bytes)   |
++--------------------------------------+
+| AES-GCM Nonce (12 bytes)             |
++--------------------------------------+
+| AES-GCM Encrypted Payload            |
+| (Ciphertext + Authentication Tag)   |
++--------------------------------------+
 ```
 
-The AES-GCM authentication tag is included in the encrypted payload produced by the cryptography library.
+The file header (magic bytes, version, salt, and ML-KEM ciphertext) is also authenticated as AES-GCM associated data.
 
-This structure allows the application to store the encapsulation ciphertext alongside the encrypted file without storing the secret AES key.
+The authentication tag is included in the encrypted payload produced by the cryptographic library. The AES secret key is not stored in the .pq file.
 
 ## Project Features
 
-### Planned Core Features
-
 | Feature | Description | Status |
 |---|---|---|
-| Key Generation | Generate ML-KEM-768 public/private keys | Planned |
-| File Encryption | Encrypt files using AES-256-GCM | Planned |
-| File Decryption | Recover encrypted files using the private key | Planned |
-| Hybrid Key Establishment | Combine ML-KEM with HKDF and AES | Planned |
-| `.pq` File Format | Store encryption metadata and payload | Planned |
-| Error Handling | Handle invalid keys and corrupted files | Planned |
-| Security Testing | Test tampering and incorrect-key scenarios | Planned |
+| Key Generation | Generate ML-KEM-768 public/private keys | Implemented in CLI |
+| Key Storage | Save and load ML-KEM keys | Implemented |
+| File Encryption | Encrypt files using AES-256-GCM | Implemented in CLI |
+| File Decryption | Recover encrypted files using the private key | Implemented in CLI |
+| Hybrid Key Establishment | Combine ML-KEM with HKDF and AES | Implemented |
+| `.pq` File Format | Store encryption metadata and payload | Implemented |
+| Error Handling | Handle invalid keys and corrupted files | In development |
+| Security Testing | Test tampering and incorrect-key scenarios | In development |
+| Graphical Interface | Select files and perform encryption/decryption | In development |
+| File Selection | Browse for input and output files | In development |
 
-*Feature status will be updated as development progresses.*
+## Graphical User Interface
+
+**PQ-Vault** uses Python's Tkinter library to provide a desktop graphical interface.
+
+The GUI is designed to make encryption and decryption accessible without requiring users to enter file paths manually in the terminal.
+
+### GUI Features
+
+- **Encrypt File:** Select a file and choose where to save the encrypted .pq output.
+- **Decrypt File:** Select an encrypted .pq file and choose where to save the recovered file.
+- **Status Messages:** Display success or error messages after operations.
+- **File Browser:** Use the operating system's file selection dialogs.
+
+### Running the GUI
+
+After installing the project dependencies and generating the required keys, run:
+
+```bash
+python app.py
+```
+
+The PQ-Vault desktop window will open.
+
+### Using the GUI
+
+1. Generate the cryptographic keys using the command-line application.
+2. Open the graphical interface.
+3. Select Encrypt File to choose a file for encryption.
+4. Choose the destination for the encrypted .pq file.
+5. Select Decrypt File to recover an encrypted file.
+6. Choose the destination for the decrypted output.
+
+**Note:** The current GUI uses the public and private keys stored in the local keys/ directory. Key generation and key management are currently handled separately through the CLI.
 
 ## Technology Stack
 
@@ -109,7 +146,6 @@ This structure allows the application to store the encapsulation ciphertext alon
 | Git | Version control |
 | GitHub | Source code hosting and project documentation |
 
-
 ## Project Structure
 
 The planned repository structure is:
@@ -118,11 +154,16 @@ The planned repository structure is:
 PQ-Vault/
 │
 ├── main.py                 # Command-line interface
-├── crypto_utils.py         # Cryptographic operations
+├── gui.py                  # Graphical user interface
 │
-├── keys/                   # Generated key files
+├── crypto_utils.py         # AES-256-GCM operations
+├── mlkem_utils.py          # ML-KEM key generation and storage
+├── kdf_utils.py            # HKDF-SHA256 key derivation
+├── vault.py                # File encryption and decryption
 │
+├── keys/                   # Generated cryptographic keys
 ├── encrypted/              # Encrypted .pq files
+├── decrypted/              # Recovered files
 │
 ├── tests/                  # Testing and validation
 │
@@ -130,9 +171,8 @@ PQ-Vault/
 ├── README.md               # Project documentation
 ├── .gitignore              # Excluded files
 │
-└── docs/                   # Architecture and documentation
+└── docs/                   # Project documentation and report
 ```
-
 
 ## Installation
 
@@ -176,7 +216,15 @@ pip install -r requirements.txt
 
 ## Usage
 
-PQ-Vault is designed to provide three primary operations through a command-line interface.
+PQ-Vault provides two ways to interact with the application.
+
+### Option 1: Command-Line Interface
+
+Run:
+```bash
+python main.py
+```
+The CLI provides the following operations:
 
 ```text
 =============================================
@@ -191,6 +239,19 @@ PQ-Vault is designed to provide three primary operations through a command-line 
 
 Enter your choice:
 ```
+Choose an operation and follow the prompts
+
+### Option 2: Graphical User Interface
+
+First, generate the required keys using the CLI:
+```bash
+python main.py
+```
+Select option 1 to generate the key pair. Then launch the GUI:
+```bash
+python gui.py
+```
+Use the Encrypt File and Decrypt File buttons to select files and their output locations
 
 **Planned operations:**
 
@@ -202,39 +263,43 @@ Enter your choice:
 
 ## Limitations
 
-PQ-Vault is an educational cryptography project and a prototype, not a production ready file security product.
+PQ-Vault is an educational cryptography project and prototype, not a production-ready file security product.
 
-Its initial scope focuses on local file encryption and decryption.
+Important considerations include:
 
-Potential limitations include:
-
-- Security depends on the correctness and maturity of the selected cryptographic libraries.
-- Python does not provide guaranteed secure memory erasure for secret data.
-- Private key protection depends on appropriate local storage and access controls.
-- The initial implementation does not provide multi-user key management or network-based key exchange.
-- The application does not replace established secure storage systems or operating-system security mechanisms.
+- The project uses established cryptographic algorithms through the Python cryptography library.
+- AES-GCM requires a unique nonce for each encryption under the same key.
+- AES-GCM authentication helps detect modified encrypted data.
+- Private keys are currently stored locally as unencrypted PEM files.
+- The application does not yet provide password-protected private-key storage.
+- Users must protect their private keys and avoid uploading them to public repositories.
+- The application does not currently authenticate the identity or ownership of a recipient's public key.
+- Python does not guarantee secure erasure of secret data from memory.
+- The initial implementation focuses on local file encryption and does not provide multi-user key management or network-based key exchange.
+- Large files are currently read into memory rather than processed using streaming encryption.
 
 ## Future Improvements
 
 Possible extensions beyond the initial project scope include:
 
+- Password-protected private-key storage.
+- GUI-based key generation and key management.
+- Improved encrypted-file history and storage management.
+- Packaging the GUI into standalone executables for easier distribution.
 - Multi-user encryption with different recipient public keys.
-- Performance benchmarking against traditional RSA-based key establishment.
+- Performance benchmarking against traditional key-establishment approaches.
 - Integration with network-based file transfer.
-- Improved key storage and password-protected private keys.
-- A graphical user interface.
 - Additional post-quantum cryptographic experimentation.
 
 ## References
 
-1. NIST. (2024). *FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM).*  
-   https://csrc.nist.gov/pubs/fips/203/final
-
-2. NIST. (2024). *FIPS 197: Advanced Encryption Standard (AES).*  
-   https://csrc.nist.gov/pubs/fips/197/final
-
-3. NIST. (2010). *SP 800-56C Rev. 2: Recommendation for Key-Derivation Methods in Key-Establishment Schemes.*  
-   https://csrc.nist.gov/pubs/sp/800/56/c/r2/final
-
-4. Python Cryptographic Authority. *Cryptography Documentation.*  
-   https://cryptography.io/
+1. NIST. (2024). FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM).
+https://csrc.nist.gov/pubs/fips/203/final
+2. NIST. (2001). FIPS 197: Advanced Encryption Standard (AES).
+https://csrc.nist.gov/pubs/fips/197/final
+3. NIST. (2010). SP 800-56C Rev. 2: Recommendation for Key-Derivation Methods in Key-Establishment Schemes.
+https://csrc.nist.gov/pubs/sp/800/56/c/r2/final
+4. Python Cryptographic Authority. Cryptography Documentation.
+https://cryptography.io/
+5. Python Software Foundation. Tkinter — Python Interface to Tcl/Tk.
+https://docs.python.org/3/library/tkinter.html
