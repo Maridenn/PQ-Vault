@@ -29,14 +29,11 @@ def decapsulate_secret(private_key, ciphertext):
 
     return private_key.decapsulate(ciphertext)
 
-def save_mlkem_keys(private_key, public_key, key_directory="keys"):
-    """
-    Save the public and private keys in PEM format.
-
-    The private key is stored unencrypted for this learning version.
-    Protect the keys directory and never commit the private key.
-    """
-
+def save_mlkem_keys(
+    private_key,
+    public_key,
+    key_directory="keys/my_keys"
+):
     key_directory = Path(key_directory)
     key_directory.mkdir(parents=True, exist_ok=True)
 
@@ -54,26 +51,17 @@ def save_mlkem_keys(private_key, public_key, key_directory="keys"):
         NoEncryption()
     )
 
-    #save the public key
     public_path.write_bytes(public_pem)
-
-    #save the private key
     private_path.write_bytes(private_pem)
 
     return public_path, private_path
 
-def load_public_key(public_path="keys/public_key.pem"):
-    """Load an ML-KEM public key from a PEM file."""
-
+def load_public_key(public_path="keys/my_keys/public_key.pem"):
     public_pem = Path(public_path).read_bytes()
-
     return load_pem_public_key(public_pem)
 
-def load_private_key(private_path="keys/private_key.pem"):
-    """Load an ML-KEM private key from a PEM file."""
-
+def load_private_key(private_path="keys/my_keys/private_key.pem"):
     private_pem = Path(private_path).read_bytes()
-
     return load_pem_private_key(
         private_pem,
         password=None
