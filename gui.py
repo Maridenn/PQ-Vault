@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, simpledialog
 from pathlib import Path
 
 from cryptography.exceptions import InvalidTag, UnsupportedAlgorithm
@@ -10,6 +10,13 @@ from vault import encrypt_file, decrypt_file
 from key_manager import (
     generate_my_keys,
     regenerate_my_keys
+)
+
+from contact_manager import (
+    import_contact,
+    get_contacts,
+    verify_contact,
+    delete_contact
 )
 
 #key storage location
@@ -79,6 +86,256 @@ def regenerate_keys():
             "Key regeneration failed",
             str(error)
         )
+
+#contact management
+def manage_contacts():
+    contact_window = tk.Toplevel(root)
+    contact_window.title("PQ-Vault | Manage Contacts")
+    contact_window.geometry("650x480")
+    contact_window.resizable(False, False)
+
+    tk.Label(
+        contact_window,
+        text="MANAGE CONTACTS",
+        font=("Arial", 18, "bold")
+    ).pack(pady=(15, 5))
+
+    tk.Label(
+        contact_window,
+        text="Import and manage recipient public keys.",
+        font=("Arial", 10)
+    ).pack(pady=5)
+
+    #contact list
+    contact_list = tk.Listbox(
+        contact_window,
+        width=75,
+        height=10,
+        font=("Arial", 10)
+    )
+    contact_list.pack(padx=15, pady=10)
+
+    #fingerprint details
+    details_label = tk.Label(
+        contact_window,
+        text="Select a contact to view its fingerprint.",
+        font=("Arial", 9),
+        wraplength=600,
+        justify="left"
+    )
+    details_label.pack(padx=15, pady=5)
+
+    #keep contact records associated with list positions
+    displayed_contacts = []
+
+    def refresh_contacts():
+        nonlocal displayed_contacts
+
+        contact_list.delete(0, tk.END)
+        displayed_contacts = get_contacts()
+
+        for contact in displayed_contacts:
+            status = (
+                "VERIFIED"
+                if contact["verified"]
+                else "UNVERIFIED"
+            )
+
+            contact_list.insert(
+                tk.END,
+                f'{contact["name"]}  |  {status}'
+            )
+
+        details_label.config(
+            text="Select a contact to view its fingerprint."
+        )
+
+    def get_selected_contact():
+        selection = contact_list.curselection()
+
+        if not selection:
+            messagebox.showwarning(
+                "No contact selected",
+                "Please select a contact first.",
+                parent=contact_window
+            )
+            return None
+
+        return displayed_contacts[selection[0]]
+
+    def show_contact_details(event=None):
+        contact = get_selected_contact()
+
+        if contact is None:
+            return
+
+        details_label.config(
+            text=(
+                f'Name: {contact["name"]}\n'
+                f'Status: {"Verified" if contact["verified"] else "Unverified"}\n'
+                f'Fingerprint:\n{contact["fingerprint"]}'
+            )
+        )
+
+    def import_new_contact():
+        name = simpledialog.askstring(
+            "Import Contact",
+            "Enter the recipient's name:",
+            parent=contact_window
+        )
+
+        if name is None:
+            return
+
+        public_key_path = filedialog.askopenfilename(
+            title="Select recipient public key",
+            filetypes=[
+                ("PEM public keys", "*.pem"),
+                ("All files", "*.*")
+            ],
+            parent=contact_window
+        )
+
+        if not public_key_path:
+            return
+
+        try:
+            contact = import_contact(name, public_key_path)
+
+            refresh_contacts()
+
+            messagebox.showinfo(
+                "Contact imported",
+                f'Contact "{contact["name"]}" was imported.\n\n'
+                "Remember to compare the fingerprint through "
+                "a trusted channel before verifying this contact.",
+                parent=contact_window
+            )
+
+        except (ValueError, OSError) as error:
+            messagebox.showerror(
+                "Import failed",
+                str(error),
+                parent=contact_window
+            )
+
+    def verify_selected_contact():
+        contact = get_selected_contact()
+
+        if contact is None:
+            return
+
+        if contact["verified"]:
+            messagebox.showinfo(
+                "Already verified",
+                "This contact is already marked as verified.",
+                parent=contact_window
+            )
+            return
+
+        confirmed_fingerprint = simpledialog.askstring(
+            "Verify Fingerprint",
+            "Compare the fingerprint below with the recipient "
+            "through a trusted channel, then enter the confirmed "
+            "fingerprint:\n\n"
+            f'{contact["fingerprint"]}',
+            parent=contact_window
+        )
+
+        if confirmed_fingerprint is None:
+            return
+
+        try:
+            verify_contact(
+                contact["id"],
+                confirmed_fingerprint
+            )
+
+            refresh_contacts()
+
+            messagebox.showinfo(
+                "Contact verified",
+                f'{contact["name"]} is now marked as verified.',
+                parent=contact_window
+            )
+
+        except ValueError as error:
+            messagebox.showerror(
+                "Verification failed",
+                str(error),
+                parent=contact_window
+            )
+
+    def delete_selected_contact():
+        contact = get_selected_contact()
+
+        if contact is None:
+            return
+
+        confirmed = messagebox.askyesno(
+            "Delete Contact",
+            f'Are you sure you want to delete "{contact["name"]}"?\n\n'
+            "Its saved public key will also be deleted.",
+            parent=contact_window
+        )
+
+        if not confirmed:
+            return
+
+        try:
+            delete_contact(contact["id"])
+            refresh_contacts()
+
+            messagebox.showinfo(
+                "Contact deleted",
+                "The contact was deleted successfully.",
+                parent=contact_window
+            )
+
+        except (ValueError, OSError) as error:
+            messagebox.showerror(
+                "Deletion failed",
+                str(error),
+                parent=contact_window
+            )
+
+    contact_list.bind(
+        "<<ListboxSelect>>",
+        show_contact_details
+    )
+
+    button_frame = tk.Frame(contact_window)
+    button_frame.pack(pady=10)
+
+    tk.Button(
+        button_frame,
+        text="Import Contact",
+        width=16,
+        command=import_new_contact
+    ).grid(row=0, column=0, padx=5, pady=5)
+
+    tk.Button(
+        button_frame,
+        text="Verify Contact",
+        width=16,
+        command=verify_selected_contact
+    ).grid(row=0, column=1, padx=5, pady=5)
+
+    tk.Button(
+        button_frame,
+        text="Delete Contact",
+        width=16,
+        command=delete_selected_contact
+    ).grid(row=0, column=2, padx=5, pady=5)
+
+    tk.Button(
+        contact_window,
+        text="Close",
+        width=15,
+        command=contact_window.destroy
+    ).pack(pady=5)
+
+    refresh_contacts()
 
 #file encryption
 def encrypt_selected_file():
@@ -218,6 +475,16 @@ regenerate_button = tk.Button(
     command=regenerate_keys
 )
 regenerate_button.pack(pady=4)
+
+#contact management section
+contacts_button = tk.Button(
+    root,
+    text="Manage Contacts",
+    font=("Arial", 11),
+    width=25,
+    command=manage_contacts
+)
+contacts_button.pack(pady=4)
 
 #file operations section
 file_heading = tk.Label(
