@@ -21,21 +21,20 @@ from contact_manager import (
 )
 
 class TestContactManager(unittest.TestCase):
-
     def test_import_contact(self):
         with tempfile.TemporaryDirectory() as temp_dir:
 
             temp_path = Path(temp_dir)
 
-            # Create separate temporary contact storage.
+            #create separate temporary contact storage
             contact_directory = temp_path / "contacts"
             public_key_directory = contact_directory / "public_keys"
             contacts_file = contact_directory / "contacts.json"
 
-            # Generate a test recipient key pair.
+            #generate a test recipient key pair
             private_key, public_key = generate_mlkem_keys()
 
-            # Save only the public key for import.
+            #save only the public key for import
             recipient_public_path = temp_path / "recipient_public.pem"
 
             recipient_public_path.write_bytes(
@@ -45,7 +44,7 @@ class TestContactManager(unittest.TestCase):
                 )
             )
 
-            # Redirect contact storage to temporary folders.
+            #redirect contact storage to temporary folders
             with patch("contact_manager.CONTACT_DIRECTORY", contact_directory), \
                  patch("contact_manager.PUBLIC_KEY_DIRECTORY", public_key_directory), \
                  patch("contact_manager.CONTACTS_FILE", contacts_file):
@@ -55,12 +54,12 @@ class TestContactManager(unittest.TestCase):
                     recipient_public_path
                 )
 
-                # Check contact information.
+                #check contact information
                 self.assertEqual(contact["name"], "Alice")
                 self.assertFalse(contact["verified"])
                 self.assertTrue(contact["fingerprint"])
 
-                # Check that the public key was saved.
+                #check that the public key was saved
                 saved_key = public_key_directory / contact["public_key_file"]
                 self.assertTrue(saved_key.exists())
 
