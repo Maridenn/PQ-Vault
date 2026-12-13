@@ -16,7 +16,8 @@ from contact_manager import (
     import_contact,
     get_contacts,
     verify_contact,
-    delete_contact
+    delete_contact,
+    calculate_fingerprint
 )
 
 #key storage location
@@ -337,6 +338,84 @@ def manage_contacts():
 
     refresh_contacts()
 
+#my identity window
+def show_my_identity(root):
+    if not PUBLIC_KEY_PATH.exists():
+        messagebox.showwarning(
+            "Keys Not Found",
+            "Please generate your keys first."
+        )
+        return
+
+    try:
+        public_key = load_public_key(PUBLIC_KEY_PATH)
+        fingerprint = calculate_fingerprint(public_key)
+
+    except Exception as error:
+        messagebox.showerror(
+            "Error",
+            f"Could not load your public key:\n{error}"
+        )
+        return
+
+    identity_window = tk.Toplevel(root)
+    identity_window.title("My Identity")
+    identity_window.geometry("550x300")
+    identity_window.resizable(False, False)
+
+    tk.Label(
+        identity_window,
+        text="My Identity",
+        font=("Arial", 18, "bold")
+    ).pack(pady=15)
+
+    #display public key location
+    tk.Label(
+        identity_window,
+        text="Your Public Key Location:",
+        font=("Arial", 11, "bold")
+    ).pack()
+
+    tk.Label(
+        identity_window,
+        text=str(PUBLIC_KEY_PATH.resolve()),
+        font=("Arial", 9),
+        wraplength=500
+    ).pack(pady=5)
+
+    #display fingerprint
+    tk.Label(
+        identity_window,
+        text="Your Public Key Fingerprint:",
+        font=("Arial", 11, "bold")
+    ).pack(pady=(15, 5))
+
+    fingerprint_entry = tk.Entry(
+        identity_window,
+        width=65,
+        justify="center"
+    )
+    fingerprint_entry.pack(padx=10)
+    fingerprint_entry.insert(0, fingerprint)
+    fingerprint_entry.config(state="readonly")
+
+    def copy_fingerprint():
+        identity_window.clipboard_clear()
+        identity_window.clipboard_append(fingerprint)
+        identity_window.update()
+
+        messagebox.showinfo(
+            "Copied",
+            "Fingerprint copied to clipboard!"
+        )
+
+    tk.Button(
+        identity_window,
+        text="Copy Fingerprint",
+        command=copy_fingerprint,
+        width=20
+    ).pack(pady=15)
+
 #file encryption
 def encrypt_selected_file():
     input_path = filedialog.askopenfilename(
@@ -485,6 +564,14 @@ contacts_button = tk.Button(
     command=manage_contacts
 )
 contacts_button.pack(pady=4)
+
+#my identity section
+tk.Button(
+    root,
+    text="My Identity",
+    command=lambda: show_my_identity(root),
+    width=30
+).pack(pady=5)
 
 #file operations section
 file_heading = tk.Label(
