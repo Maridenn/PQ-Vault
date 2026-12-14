@@ -15,6 +15,8 @@ from key_manager import (
 from contact_manager import (
     import_contact,
     get_contacts,
+    get_verified_contacts,
+    get_contact_public_key,
     verify_contact,
     delete_contact,
     calculate_fingerprint
@@ -106,26 +108,36 @@ def manage_contacts():
         text="Import and manage recipient public keys.",
         font=("Arial", 10)
     ).pack(pady=5)
+    
+    #container for contact list and details
+    details_frame = tk.Frame(contact_window)
+    details_frame.pack(pady=10)
 
     #contact list
     contact_list = tk.Listbox(
-        contact_window,
+        details_frame,
         width=75,
         height=10,
         font=("Arial", 10)
     )
-    contact_list.pack(padx=15, pady=10)
-
+    contact_list.pack(pady=10)
+    
     #fingerprint details
     details_label = tk.Label(
-        contact_window,
+        details_frame,
         text="Select a contact to view its fingerprint.",
         font=("Arial", 9),
         wraplength=600,
-        justify="left"
+        justify="left",
+        anchor="w"
     )
-    details_label.pack(padx=15, pady=5)
-
+    details_label.pack(
+        padx=15,
+        pady=5,
+        fill="x",
+        anchor="w"
+    )
+    
     #keep contact records associated with list positions
     displayed_contacts = []
 
@@ -163,21 +175,35 @@ def manage_contacts():
             return None
 
         return displayed_contacts[selection[0]]
-
+    
+    
+    # Display information when a contact is selected
     def show_contact_details(event=None):
-        contact = get_selected_contact()
+        selection = contact_list.curselection()
 
-        if contact is None:
+        if not selection:
             return
 
-        details_label.config(
-            text=(
-                f'Name: {contact["name"]}\n'
-                f'Status: {"Verified" if contact["verified"] else "Unverified"}\n'
-                f'Fingerprint:\n{contact["fingerprint"]}'
-            )
-        )
+        contact = displayed_contacts[selection[0]]
 
+        if contact["verified"]:
+            details_label.config(
+                text=(
+                    f'Name: {contact["name"]}\n'
+                    f'Status: Verified\n'
+                    f'Fingerprint:\n{contact["fingerprint"]}'
+                )
+            )
+        else:
+            details_label.config(
+                text=(
+                    f'Name: {contact["name"]}\n'
+                    f'Status: Unverified\n'
+                    "Fingerprint: Hidden until verification."
+                )
+            )
+
+    # Import a new contact
     def import_new_contact():
         name = simpledialog.askstring(
             "Import Contact",
@@ -418,41 +444,140 @@ def show_my_identity(root):
 
 #file encryption
 def encrypt_selected_file():
-    input_path = filedialog.askopenfilename(
-        title="Select a file to encrypt"
-    )
 
-    if not input_path:
-        return
-
-    output_path = filedialog.asksaveasfilename(
-        title="Save encrypted file",
-        defaultextension=".pq",
-        initialfile=Path(input_path).name + ".pq",
-        filetypes=[("PQ-Vault encrypted files", "*.pq")]
-    )
-
-    if not output_path:
-        return
-
+    #get verified contacts
     try:
-        if not PUBLIC_KEY_PATH.exists():
-            raise FileNotFoundError(
-                "Your public key was not found. Generate keys first."
-            )
+        verified_contacts = get_verified_contacts()
 
-        public_key = load_public_key(PUBLIC_KEY_PATH)
+    except (ValueError, OSError) as error:
+        messagebox.showerror(
+            "Contact Error",
+            str(error)
+        )
+        return
 
-        encrypt_file(input_path, output_path, public_key)
+    #check whether any verified contacts exist
+    if not verified_contacts:
+        messagebox.showwarning(
+            "No Verified Contacts",
+            "You don't have any verified contacts yet.\n\n"
+            "Please import and verify a contact before encrypting "
+            "a file for them."
+        )
+        return
 
-        messagebox.showinfo(
-            "Encryption successful",
-            f"Your file was encrypted successfully!\n\n"
-            f"Saved to:\n{output_path}"
+    #create reciever selection window
+    recipient_window = tk.Toplevel(root)
+    recipient_window.title("Select Recipient")
+    recipient_window.geometry("400x350")
+    recipient_window.resizable(False, False)
+
+    tk.Label(
+        recipient_window,
+        text="SELECT RECIPIENT",
+        font=("Arial", 16, "bold")
+    ).pack(pady=(20, 5))
+
+    tk.Label(
+        recipient_window,
+        text="Choose who will receive your encrypted file.",
+        font=("Arial", 10)
+    ).pack(pady=5)
+
+    #display verified contacts
+    recipient_list = tk.Listbox(
+        recipient_window,
+        width=40,
+        height=10,
+        font=("Arial", 11)
+    )
+    recipient_list.pack(padx=20, pady=15)
+
+    for contact in verified_contacts:
+        recipient_list.insert(
+            tk.END,
+            contact["name"]
         )
 
-    except (ValueError, OSError, UnsupportedAlgorithm) as error:
-        messagebox.showerror("Encryption failed", str(error))
+    def select_recipient():
+
+        selection = recipient_list.curselection()
+
+        if not selection:
+            messagebox.showwarning(
+                "No Recipient Selected",
+                "Please select a recipient.",
+                parent=recipient_window
+            )
+            return
+
+        selected_contact = verified_contacts[selection[0]]
+
+        #close receiver selection window
+        recipient_window.destroy()
+
+        #ask user to select a file
+        input_path = filedialog.askopenfilename(
+            title="Select a file to encrypt"
+        )
+
+        if not input_path:
+            return
+
+        #choose where to save the encrypted file
+        output_path = filedialog.asksaveasfilename(
+            title="Save encrypted file",
+            defaultextension=".pq",
+            initialfile=Path(input_path).name + ".pq",
+            filetypes=[
+                ("PQ-Vault encrypted files", "*.pq")
+            ]
+        )
+
+        if not output_path:
+            return
+
+        try:
+            #load the selected receiver's public key
+            recipient_public_key = get_contact_public_key(
+                selected_contact["id"]
+            )
+
+            #encrypt the file for the selected reciver
+            encrypt_file(
+                input_path,
+                output_path,
+                recipient_public_key
+            )
+
+            messagebox.showinfo(
+                "Encryption Successful",
+                f"Your file was encrypted successfully!\n\n"
+                f"Recipient: {selected_contact['name']}\n\n"
+                f"Saved to:\n{output_path}"
+            )
+
+        except (ValueError, OSError, UnsupportedAlgorithm) as error:
+            messagebox.showerror(
+                "Encryption Failed",
+                str(error)
+            )
+
+    #select button
+    tk.Button(
+        recipient_window,
+        text="Select Recipient",
+        width=20,
+        command=select_recipient
+    ).pack(pady=5)
+
+    #cancel button
+    tk.Button(
+        recipient_window,
+        text="Cancel",
+        width=20,
+        command=recipient_window.destroy
+    ).pack(pady=5)
 
 #file decryption
 def decrypt_selected_file():

@@ -115,6 +115,53 @@ def get_contacts():
     return json.loads(
         CONTACTS_FILE.read_text(encoding="utf-8")
     )
+
+def get_verified_contacts():
+    """
+    Return only contacts that have been verified.
+    """
+
+    contacts = get_contacts()
+
+    return [
+        contact for contact in contacts
+        if contact.get("verified") is True
+    ]
+
+def get_contact_public_key(contact_id):
+    """
+    Load the public key belonging to a verified contact.
+    """
+
+    contacts = get_verified_contacts()
+
+    for contact in contacts:
+        if contact["id"] == contact_id:
+
+            key_path = (
+                PUBLIC_KEY_DIRECTORY /
+                contact["public_key_file"]
+            )
+
+            if not key_path.is_file():
+                raise FileNotFoundError(
+                    "Contact public key file was not found."
+                )
+
+            public_key = load_pem_public_key(
+                key_path.read_bytes()
+            )
+
+            if not isinstance(public_key, mlkem.MLKEM768PublicKey):
+                raise ValueError(
+                    "Invalid ML-KEM-768 public key."
+                )
+
+            return public_key
+
+    raise ValueError(
+        "Verified contact not found."
+    )
     
 def verify_contact(contact_id, confirmed_fingerprint):
     """
