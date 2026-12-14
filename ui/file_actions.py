@@ -25,47 +25,47 @@ def encrypt_selected_file(root):
         )
         return
 
-    recipient_window = tk.Toplevel(root)
-    recipient_window.title("Select Recipient")
-    recipient_window.geometry("400x350")
-    recipient_window.resizable(False, False)
+    receiver_window = tk.Toplevel(root)
+    receiver_window.title("Select Receiver")
+    receiver_window.geometry("400x400")
+    receiver_window.resizable(False, False)
 
     tk.Label(
-        recipient_window,
-        text="SELECT RECIPIENT",
+        receiver_window,
+        text="SELECT RECEIVER",
         font=(FONT_FAMILY, 16, "bold"),
     ).pack(pady=(20, 5))
 
     tk.Label(
-        recipient_window,
+        receiver_window,
         text="Choose who will receive your encrypted file.",
         font=(FONT_FAMILY, 10),
     ).pack(pady=5)
 
-    recipient_list = tk.Listbox(
-        recipient_window,
+    receiver_list = tk.Listbox(
+        receiver_window,
         width=40,
         height=10,
         font=(FONT_FAMILY, 11),
     )
-    recipient_list.pack(padx=20, pady=15)
+    receiver_list.pack(padx=20, pady=15)
 
     for contact in verified_contacts:
-        recipient_list.insert(tk.END, contact["name"])
+        receiver_list.insert(tk.END, contact["name"])
 
-    def select_recipient():
-        selection = recipient_list.curselection()
+    def select_receiver():
+        selection = receiver_list.curselection()
 
         if not selection:
             messagebox.showwarning(
-                "No Recipient Selected",
-                "Please select a recipient.",
-                parent=recipient_window,
+                "No Receiver Selected",
+                "Please select a receiver.",
+                parent=receiver_window,
             )
             return
 
         selected_contact = verified_contacts[selection[0]]
-        recipient_window.destroy()
+        receiver_window.destroy()
 
         input_path = filedialog.askopenfilename(title="Select a file to encrypt")
         if not input_path:
@@ -74,22 +74,22 @@ def encrypt_selected_file(root):
         output_path = filedialog.asksaveasfilename(
             title="Save encrypted file",
             defaultextension=".pq",
-            initialfile=Path(input_path).name + ".pq",
+            initialfile=Path(input_path).stem + ".pq",
             filetypes=[("PQ-Vault encrypted files", "*.pq")],
         )
         if not output_path:
             return
 
         try:
-            recipient_public_key = get_contact_public_key(
+            receiver_public_key = get_contact_public_key(
                 selected_contact["id"]
             )
-            encrypt_file(input_path, output_path, recipient_public_key)
+            encrypt_file(input_path, output_path, receiver_public_key)
 
             messagebox.showinfo(
                 "Encryption Successful",
                 f"Your file was encrypted successfully!\n\n"
-                f"Recipient: {selected_contact['name']}\n\n"
+                f"Receiver: {selected_contact['name']}\n\n"
                 f"Saved to:\n{output_path}",
             )
 
@@ -97,17 +97,17 @@ def encrypt_selected_file(root):
             messagebox.showerror("Encryption Failed", str(error))
 
     tk.Button(
-        recipient_window,
-        text="Select Recipient",
+        receiver_window,
+        text="Select Receiver",
         width=20,
-        command=select_recipient,
+        command=select_receiver,
     ).pack(pady=5)
 
     tk.Button(
-        recipient_window,
+        receiver_window,
         text="Cancel",
         width=20,
-        command=recipient_window.destroy,
+        command=receiver_window.destroy,
     ).pack(pady=5)
 
 def decrypt_selected_file():

@@ -148,10 +148,8 @@ def manage_contacts(root):
 
         confirmed_fingerprint = simpledialog.askstring(
             "Verify Fingerprint",
-            "Compare the fingerprint below with the recipient "
-            "through a trusted channel, then enter the confirmed "
-            "fingerprint:\n\n"
-            f'{contact["fingerprint"]}',
+            "Enter the fingerprint obtained from the receiver",
+            "through a trusted channel, then enter the confirmed",
             parent=contact_window,
         )
         if confirmed_fingerprint is None:
