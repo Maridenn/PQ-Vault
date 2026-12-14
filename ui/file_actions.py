@@ -7,7 +7,7 @@ from cryptography.exceptions import InvalidTag, UnsupportedAlgorithm
 from contact_manager import get_contact_public_key, get_verified_contacts
 from mlkem_utils import load_private_key
 from ui.config import FONT_FAMILY, PRIVATE_KEY_PATH
-from vault import decrypt_file, encrypt_file
+from vault import decrypt_file, encrypt_file, get_original_filename
 
 def encrypt_selected_file(root):
     try:
@@ -118,8 +118,12 @@ def decrypt_selected_file():
     if not input_path:
         return
 
-    default_name = Path(input_path).stem + "_decrypted.txt"
-
+    try:
+        default_name = get_original_filename(input_path)
+    except (ValueError, OSError) as error:
+        messagebox.showerror("Invalid File", str(error))
+        return
+    
     output_path = filedialog.asksaveasfilename(
         title="Save decrypted file",
         initialfile=default_name,
