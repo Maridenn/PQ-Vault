@@ -65,9 +65,10 @@ def run_app():
     tk.Button(
         root,
         text="My Identity",
+        font=(FONT_FAMILY, 11),
         command=lambda: show_my_identity(root),
-        width=30,
-    ).pack(pady=5)
+        width=25,
+    ).pack(pady=4)
 
     #file operations section
     tk.Label(
