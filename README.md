@@ -1,3 +1,7 @@
+<div align="center">
+
+<img src="https://t4.ftcdn.net/jpg/07/19/26/97/360_F_719269705_L0sglwWqLgB5qs8zM0X4geXGCimf57el.jpg" width="480" alt="PQ-Vault Banner"/>
+
 # PQ-Vault
 ### Hybrid post-quantum file encryption
 
@@ -6,6 +10,8 @@
 ![PQC](https://img.shields.io/badge/Post--Quantum-ML--KEM--768-7C3AED?style=flat-square)
 ![Standard](https://img.shields.io/badge/NIST-FIPS%20203-0F766E?style=flat-square)
 ![Status](https://img.shields.io/badge/Status-In%20Development-E5A000?style=flat-square)
+
+</div>
 
 ---
 
@@ -86,19 +92,20 @@ The authentication tag is included in the encrypted payload produced by the cryp
 
 | Feature | Description | Status |
 |---|---|---|
-| Key Generation | Generate ML-KEM-768 public/private keys | Implemented in development code |
+| Key Generation | Generate ML-KEM-768 public/private keys | Implemented |
 | Key Storage | Save and load ML-KEM keys | Implemented |
-| File Encryption | Encrypt files using AES-256-GCM | Implemented in development code |
-| File Decryption | Recover encrypted files using the private key | Implemented in development code |
+| File Encryption | Encrypt files using AES-256-GCM | Implemented |
+| File Decryption | Recover encrypted files using the private key | Implemented |
 | Hybrid Key Establishment | Combine ML-KEM with HKDF and AES | Implemented |
 | `.pq` File Format | Store encryption metadata and payload | Implemented |
-| Error Handling | Handle invalid keys and corrupted files | In development |
-| Security Testing | Test tampering and incorrect-key scenarios | In development |
-| Graphical Interface | Perform encryption and decryption through Tkinter | In development |
-| File Selection | Browse for input and output files | In development |
-| Key Management | Generate and manage the user's own keys | In development |
-| Contact Management | Import and manage recipients' public keys | Planned |
-| Public-Key Fingerprints | Calculate and compare SHA-256 public-key fingerprints | Planned |
+| Error Handling | Handle invalid keys and corrupted files | Implemented |
+| Security Testing | Test tampering and incorrect-key scenarios | Implemented |
+| Graphical Interface | Desktop interface using modular Tkinter architecture | Implemented |
+| File Selection | Browse for input and output files | Implemented |
+| Key Management | Generate, archive, and regenerate the user's own keys | Implemented |
+| Contact Management | Import, view, verify, and delete recipient contacts | Implemented |
+| Public-Key Fingerprints | Calculate and compare SHA-256 public-key fingerprints | Implemented |
+| Recipient Selection | Select a verified contact for file encryption | Implemented |
 
 ## Graphical User Interface
 
@@ -106,13 +113,30 @@ The authentication tag is included in the encrypted payload produced by the cryp
 
 The GUI is the primary way users interact with the application. It is designed to make file encryption, decryption, and key management accessible without requiring users to enter commands in a terminal.
 
-### Planned GUI Features
+### Modular GUI Architecture
 
-- **My Keys:** Generate and manage the user's own ML-KEM-768 key pair.
-- **Manage Contacts:** Import and manage other people's public keys.
+PQ-Vault separates its graphical interface into individual Python modules to improve code organization, maintainability, and future development.
+
+The `ui/` package contains the application's interface components:
+
+- **app.py:** Initializes the main application window and connects the available features.
+- **config.py:** Centralizes interface configuration, font settings, and theme constants.
+- **key_actions.py:** Handles key generation and regeneration operations.
+- **contacts_window.py:** Handles contact importing, viewing, verification, and deletion.
+- **identity_window.py:** Displays the user's public-key location and fingerprint.
+- **file_actions.py:** Handles recipient selection, file encryption, and file decryption.
+
+The root `gui.py` file serves as the application launcher and calls
+`ui.app.run_app()`.
+
+### Available GUI Features
+
+- **My Identity:** View the user's public key location and SHA-256 fingerprint.
+- **Key Management:** Generate and regenerate ML-KEM-768 key pairs while preserving previous keys through archiving.
+- **Manage Contacts:** Import, view, verify, and delete other people's public keys.
 - **Public-Key Fingerprints:** Calculate SHA-256 fingerprints to help users verify public keys through a trusted, separate communication channel.
 - **Encrypt File:** Select a file and choose a verified recipient.
-- **Decrypt File:** Select an encrypted `.pq` file and recover it using the user's private key.
+- **Decrypt File:** Select an encrypted `.pq` file and recover it using the matching private key.
 - **Status Messages:** Display success or error messages after operations.
 - **File Browser:** Use operating system file selection dialogs.
 
@@ -166,35 +190,47 @@ The PQ-Vault desktop window will open.
 
 ## Project Structure
 
-The planned repository structure is:
+The current repository structure is:
 
 ```text
 PQ-Vault/
 │
-├── gui.py                  # Main graphical interface
+├── gui.py                    # Main application launcher
 │
-├── crypto_utils.py         # AES-256-GCM operations
-├── mlkem_utils.py          # ML-KEM key generation and storage
-├── kdf_utils.py            # HKDF-SHA256 key derivation
-├── vault.py                # File encryption and decryption
-├── key_manager.py          # Key and contact management
+├── ui/                       # Modular Tkinter interface
+│   ├── __init__.py
+│   ├── config.py              # UI configuration and theme constants
+│   ├── app.py                 # Main application window
+│   ├── key_actions.py         # Key generation and regeneration
+│   ├── contacts_window.py     # Contact management window
+│   ├── identity_window.py     # My Identity window
+│   └── file_actions.py        # File encryption and decryption
+│
+├── crypto_utils.py            # AES-256-GCM operations
+├── mlkem_utils.py             # ML-KEM operations and key storage
+├── kdf_utils.py               # HKDF-SHA256 key derivation
+├── vault.py                   # File encryption and decryption
+├── key_manager.py             # Key generation and archiving
+├── contact_manager.py         # Contact and public-key management
+├── main.py                    # Command-line interface
 │
 ├── keys/
-│   ├── my_keys/             # User's own public/private keys
+│   ├── my_keys/               # User's own public/private keys
+│   │   └── archive/           # Archived key pairs
 │   └── contacts/
-│       ├── contacts.json    # Contact information
-│       └── public_keys/     # Imported public keys
+│       ├── contacts.json      # Contact information
+│       └── public_keys/       # Imported public keys
 │
-├── encrypted/               # Encrypted .pq files
-├── decrypted/               # Recovered files
+├── encrypted/                 # Encrypted .pq files
+├── decrypted/                 # Recovered files
 │
-├── tests/                   # Testing and validation
+├── tests/                     # Testing and validation
 │
-├── requirements.txt         # Project dependencies
-├── README.md                # Project documentation
-├── .gitignore               # Excluded files
+├── requirements.txt           # Project dependencies
+├── README.md                  # Project documentation
+├── .gitignore                 # Excluded files
 │
-└── docs/                    # Project documentation and report
+└── docs/                      # Project documentation and report
 ```
 
 ## Installation
