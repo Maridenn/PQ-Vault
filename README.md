@@ -14,6 +14,72 @@
 </div>
 
 ---
+## Quick start/ Installation
+PQ-Vault provides two ways to run the application:
+
+- **Prebuilt executable:** download a ready to run application from the gitHub releases page.
+- **Run from source:** clone the repository, install the required dependencies, and launch the application using Python.
+
+### Option 1: download the executable
+
+**For Linux users:**
+1. Download the linux executable from the latest release.
+2. Open a terminal in the download directory.
+3. Make the executable runnable:
+```bash
+chmod +x PQ-Vault-Linux-x86_64
+```
+4. Launch PQ-Vault:
+
+```bash
+./PQ-Vault-Linux-x86_64
+```
+### Option 2: run from source
+
+#### Prerequisites
+
+- Python 3.12 or newer
+- Git
+- pip
+- Tkinter and its system dependencies
+
+#### 1. Clone the repository
+
+```bash
+git clone https://github.com/Maridenn/PQ-Vault.git
+
+cd PQ-Vault
+```
+
+#### 2. Create a virtual environment
+
+**Windows:**
+
+```bash
+python -m venv .venv
+
+.venv\Scripts\activate
+```
+
+**Linux / macOS:**
+
+```bash
+python3 -m venv .venv
+
+source .venv/bin/activate
+```
+
+#### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+#### 4. Launch PQ-Vault
+
+```bash
+python gui.py
+```
 
 ## Project Overview
 
@@ -30,6 +96,62 @@ It combines:
 - **HKDF-SHA256:** A key derivation function used to derive an AES encryption key from the ML-KEM shared secret.
 
 The objective is to create a simple file vault that allows users to generate cryptographic keys, encrypt files for intended recipients, and recover encrypted files through a graphical interface.
+
+## Project Features
+
+| Feature | Description | Status |
+|---|---|---|
+| Key Generation | Generate ML-KEM-768 public/private keys | Implemented |
+| Key Storage | Save and load ML-KEM keys | Implemented |
+| File Encryption | Encrypt files using AES-256-GCM | Implemented |
+| File Decryption | Recover encrypted files using the private key | Implemented |
+| Hybrid Key Establishment | Combine ML-KEM with HKDF and AES | Implemented |
+| `.pq` File Format | Store encryption metadata and payload | Implemented |
+| Error Handling | Handle invalid keys and corrupted files | Implemented |
+| Security Testing | Test tampering and incorrect-key scenarios | Implemented |
+| Graphical Interface | Desktop interface using modular Tkinter architecture | Implemented |
+| File Selection | Browse for input and output files | Implemented |
+| Key Management | Generate, archive, and regenerate the user's own keys | Implemented |
+| Contact Management | Import, view, verify, and delete recipient contacts | Implemented |
+| Public-Key Fingerprints | Calculate and compare SHA-256 public-key fingerprints | Implemented |
+| Recipient Selection | Select a verified contact for file encryption | Implemented |
+| Batch Encryption | Encrypt multiple files in one operation | Implemented |
+| Batch Decryption | Decrypt multiple .pq files in one operation | Implemented |
+| Drag and Drop | Drop files anywhere on the main application window | Implemented |
+| Automatic Operation Detection | Automatically determine encryption or decryption from file extensions | Implemented |
+| Progress Indicator | Display progress during batch operations | Implemented |
+
+## Graphical User Interface
+
+**PQ-Vault** uses Python's Tkinter library to provide a desktop graphical interface.
+
+### Available GUI Features
+
+- **My Identity:** View the user's public key location and SHA-256 fingerprint.
+- **Key Management:** Generate and regenerate ML-KEM-768 key pairs while preserving previous keys through archiving.
+- **Manage Contacts:** Import, view, verify, and delete other people's public keys.
+- **Public-Key Fingerprints:** Calculate SHA-256 fingerprints to help users verify public keys through a trusted, separate communication channel.
+- **Encrypt File:** Select a file and choose a verified recipient.
+- **Decrypt File:** Select an encrypted `.pq` file and recover it using the matching private key.
+- **Status Messages:** Display success or error messages after operations.
+- **File Browser:** Use operating system file selection dialogs.
+- **Batch File Processing:** Encrypt or decrypt multiple files in a single operation.
+- **Drag and Drop:** Drop files directly onto the main application window without using the file browser.
+- **Automatic Operation Detection:** Automatically selects encryption for ordinary files and decryption for `.pq` files. Mixed file types are rejected with a warning.
+- **Progress Tracking:** Displays processing progress and a summary of successful and failed files.
+
+## Basic Usage
+
+1. Open PQ-Vault using the graphical interface.
+2. Generate your own cryptographic key pair if one does not already exist.
+3. Import a recipient's public key when you want to send them an encrypted file.
+4. Verify the recipient's public-key fingerprint through a trusted, separate communication channel.
+5. Select Encrypt File and choose the intended recipient.
+6. Choose the destination for the encrypted `.pq` file.
+7. Share the encrypted file with the recipient.
+8. The recipient selects Decrypt File and uses their matching private key to recover the original file.
+
+**Note:** Public keys can be shared, but private keys must remain secret. A public-key fingerprint comparison helps verify that an imported public key belongs to the intended recipient only when the comparison takes place through a trusted, independent channel.
 
 ## Cryptographic Architecture
 
@@ -75,6 +197,10 @@ The proposed initial format is:
 +--------------------------------------+
 | HKDF Salt (16 bytes)                 |
 +--------------------------------------+
+| Filename Length (2 bytes)            |
++--------------------------------------+
+| Original Filename (UTF-8)            |
++--------------------------------------+
 | ML-KEM-768 Ciphertext (1088 bytes)   |
 +--------------------------------------+
 | AES-GCM Nonce (12 bytes)             |
@@ -88,63 +214,11 @@ The file header (magic bytes, version, salt, and ML-KEM ciphertext) is also auth
 
 The authentication tag is included in the encrypted payload produced by the cryptographic library. The AES secret key is not stored in the `.pq` file.
 
-## Project Features
-
-| Feature | Description | Status |
-|---|---|---|
-| Key Generation | Generate ML-KEM-768 public/private keys | Implemented |
-| Key Storage | Save and load ML-KEM keys | Implemented |
-| File Encryption | Encrypt files using AES-256-GCM | Implemented |
-| File Decryption | Recover encrypted files using the private key | Implemented |
-| Hybrid Key Establishment | Combine ML-KEM with HKDF and AES | Implemented |
-| `.pq` File Format | Store encryption metadata and payload | Implemented |
-| Error Handling | Handle invalid keys and corrupted files | Implemented |
-| Security Testing | Test tampering and incorrect-key scenarios | Implemented |
-| Graphical Interface | Desktop interface using modular Tkinter architecture | Implemented |
-| File Selection | Browse for input and output files | Implemented |
-| Key Management | Generate, archive, and regenerate the user's own keys | Implemented |
-| Contact Management | Import, view, verify, and delete recipient contacts | Implemented |
-| Public-Key Fingerprints | Calculate and compare SHA-256 public-key fingerprints | Implemented |
-| Recipient Selection | Select a verified contact for file encryption | Implemented |
-
-## Graphical User Interface
-
-**PQ-Vault** uses Python's Tkinter library to provide a desktop graphical interface.
-
-The GUI is the primary way users interact with the application. It is designed to make file encryption, decryption, and key management accessible without requiring users to enter commands in a terminal.
-
-### Modular GUI Architecture
-
-PQ-Vault separates its graphical interface into individual Python modules to improve code organization, maintainability, and future development.
-
-The `ui/` package contains the application's interface components:
-
-- **app.py:** Initializes the main application window and connects the available features.
-- **config.py:** Centralizes interface configuration, font settings, and theme constants.
-- **key_actions.py:** Handles key generation and regeneration operations.
-- **contacts_window.py:** Handles contact importing, viewing, verification, and deletion.
-- **identity_window.py:** Displays the user's public-key location and fingerprint.
-- **file_actions.py:** Handles recipient selection, file encryption, and file decryption.
-
-The root `gui.py` file serves as the application launcher and calls
-`ui.app.run_app()`.
-
-### Available GUI Features
-
-- **My Identity:** View the user's public key location and SHA-256 fingerprint.
-- **Key Management:** Generate and regenerate ML-KEM-768 key pairs while preserving previous keys through archiving.
-- **Manage Contacts:** Import, view, verify, and delete other people's public keys.
-- **Public-Key Fingerprints:** Calculate SHA-256 fingerprints to help users verify public keys through a trusted, separate communication channel.
-- **Encrypt File:** Select a file and choose a verified recipient.
-- **Decrypt File:** Select an encrypted `.pq` file and recover it using the matching private key.
-- **Status Messages:** Display success or error messages after operations.
-- **File Browser:** Use operating system file selection dialogs.
-
-### Key Generation and Protection
+## Key Generation and Protection
 
 PQ-Vault is designed to prevent accidental replacement of existing cryptographic keys.
 
-The key-generation workflow follows these rules:
+The key generation workflow follows these rules:
 
 1. When no key pair exists, the user can generate a new ML-KEM-768 key pair.
 2. When a key pair already exists, selecting Generate Keys displays a message explaining that keys already exist.
@@ -154,28 +228,29 @@ The key-generation workflow follows these rules:
 
 **Important:** Losing a private key may result in permanent loss of access to files encrypted using its matching public key. Users should keep secure backups of their private keys.
 
-### Running the GUI
+### Local Data Storage
 
-After installing the project dependencies, run:
+PQ-Vault stores user-specific cryptographic data separately from the application source code.
 
-```bash
-python gui.py
-```
+The application uses Python's `Path.home()` to determine the current user's home directory and creates a `.pq-vault` directory for storing application data.
 
-The PQ-Vault desktop window will open.
+The default storage locations are:
 
-### Basic Usage
+| Operating System | Application Data Directory |
+|---|---|
+| Linux | `~/.pq-vault/` |
+| macOS | `~/.pq-vault/` |
+| Windows | `C:\Users\<username>\.pq-vault\` |
 
-1. Open PQ-Vault using the graphical interface.
-2. Generate your own cryptographic key pair if one does not already exist.
-3. Import a recipient's public key when you want to send them an encrypted file.
-4. Verify the recipient's public-key fingerprint through a trusted, separate communication channel.
-5. Select Encrypt File and choose the intended recipient.
-6. Choose the destination for the encrypted `.pq` file.
-7. Share the encrypted file with the recipient.
-8. The recipient selects Decrypt File and uses their matching private key to recover the original file.
+The directory contains:
 
-**Note:** Public keys can be shared, but private keys must remain secret. A public-key fingerprint comparison helps verify that an imported public key belongs to the intended recipient only when the comparison takes place through a trusted, independent channel.
+- **My Keys:** The user's public and private ML-KEM-768 keys.
+- **Archived Keys:** Previously generated key pairs.
+- **Contacts:** Imported public keys and contact information.
+
+The application creates the required directories automatically when needed.
+
+**Important:** Private keys are currently stored as unencrypted PEM files. Users must protect their application data directory and maintain secure backups of their private keys. Never share or upload private keys to public repositories.
 
 ## Technology Stack
 
@@ -232,58 +307,7 @@ PQ-Vault/
 │
 └── docs/                      # Project documentation and report
 ```
-
-## Installation
-
-### Prerequisites
-
-- Python 3.12 or newer
-- Git
-- pip (Python package manager)
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/Maridenn/PQ-Vault.git
-
-cd PQ-Vault
-```
-
-### 2. Create a virtual environment
-
-**Windows:**
-
-```bash
-python -m venv .venv
-
-.venv\Scripts\activate
-```
-
-**Linux / macOS:**
-
-```bash
-python3 -m venv .venv
-
-source .venv/bin/activate
-```
-
-### 3. Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-## Usage
-
-PQ-Vault is designed to be operated through its graphical interface.
-
-Launch the application from the project directory:
-
-```bash
-python gui.py
-```
-
-Use the available GUI features to generate keys, manage contacts, encrypt files, and decrypt received files.
+**Note:** The `keys/`, `encrypted/`, and `decrypted/` directories shown in older development layouts are not the default locations for user-specific data. Active keys and contacts are stored separately in the user's `.pq-vault` application data directory.
 
 ## Limitations
 
