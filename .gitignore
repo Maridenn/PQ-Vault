@@ -237,3 +237,9 @@ keys_backup/*
 #the encrypt and decrypt folders
 encrypt/*
 decrypt/*
+
+#linux release package files
+release-package/*
+
+#release archives
+PQ-Vault-Linux-x86_64-v0.1.0.zip

@@ -1,3 +1,4 @@
+import sys
 import tkinter as tk
 from tkinter import messagebox
 from pathlib import Path
@@ -14,6 +15,19 @@ def run_app():
     root.title(APP_TITLE)
     root.geometry("520x510")
     root.resizable(False, False)
+
+    #load the application icon
+    if getattr(sys, "frozen", False):
+        #running as a pyInstaller executable
+        resource_directory = Path(sys._MEIPASS)
+    else:
+        #running from the project source
+        resource_directory = Path(__file__).resolve().parent.parent
+
+    icon_path = resource_directory / "assets" / "pq-vault.png"
+
+    app_icon = tk.PhotoImage(file=str(icon_path))
+    root.iconphoto(True, app_icon)
 
     def handle_drop(event):
         """Determine whether dropped files should be encrypted or decrypted."""
