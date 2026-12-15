@@ -10,6 +10,8 @@ from ui.config import FONT_FAMILY, PRIVATE_KEY_PATH
 from vault import decrypt_file, encrypt_file, get_original_filename
 
 def encrypt_selected_file(root):
+    """Encrypt multiple files for one verified contact."""
+
     try:
         verified_contacts = get_verified_contacts()
     except (ValueError, OSError) as error:
@@ -21,7 +23,7 @@ def encrypt_selected_file(root):
             "No Verified Contacts",
             "You don't have any verified contacts yet.\n\n"
             "Please import and verify a contact before encrypting "
-            "a file for them.",
+            "files for them.",
         )
         return
 
@@ -38,7 +40,7 @@ def encrypt_selected_file(root):
 
     tk.Label(
         receiver_window,
-        text="Choose who will receive your encrypted file.",
+        text="Choose who will receive your encrypted files.",
         font=(FONT_FAMILY, 10),
     ).pack(pady=5)
 
@@ -67,34 +69,63 @@ def encrypt_selected_file(root):
         selected_contact = verified_contacts[selection[0]]
         receiver_window.destroy()
 
-        input_path = filedialog.askopenfilename(title="Select a file to encrypt")
-        if not input_path:
+        input_paths = filedialog.askopenfilenames(
+            title="Select files to encrypt",
+            filetypes=[("All files", "*.*")],
+        )
+
+        if not input_paths:
             return
 
-        output_path = filedialog.asksaveasfilename(
-            title="Save encrypted file",
-            defaultextension=".pq",
-            initialfile=Path(input_path).stem + ".pq",
-            filetypes=[("PQ-Vault encrypted files", "*.pq")],
+        output_directory = filedialog.askdirectory(
+            title="Choose where to save encrypted files"
         )
-        if not output_path:
+
+        if not output_directory:
             return
 
         try:
             receiver_public_key = get_contact_public_key(
                 selected_contact["id"]
             )
-            encrypt_file(input_path, output_path, receiver_public_key)
-
-            messagebox.showinfo(
-                "Encryption Successful",
-                f"Your file was encrypted successfully!\n\n"
-                f"Receiver: {selected_contact['name']}\n\n"
-                f"Saved to:\n{output_path}",
-            )
-
         except (ValueError, OSError, UnsupportedAlgorithm) as error:
             messagebox.showerror("Encryption Failed", str(error))
+            return
+
+        successful_files = []
+        failed_files = []
+
+        for input_path in input_paths:
+            input_file = Path(input_path)
+            output_path = Path(output_directory) / (
+                input_file.stem + ".pq"
+            )
+
+            if output_path.exists():
+                failed_files.append(
+                    f"{input_file.name}: Output file already exists."
+                )
+                continue
+
+            try:
+                encrypt_file(
+                    input_path,
+                    str(output_path),
+                    receiver_public_key,
+                )
+                successful_files.append(input_file.name)
+
+            except (ValueError, OSError, UnsupportedAlgorithm) as error:
+                failed_files.append(
+                    f"{input_file.name}: {error}"
+                )
+
+        show_batch_results(
+            "Encryption Results",
+            successful_files,
+            failed_files,
+            output_directory,
+        )
 
     tk.Button(
         receiver_window,
@@ -111,48 +142,98 @@ def encrypt_selected_file(root):
     ).pack(pady=5)
 
 def decrypt_selected_file():
-    input_path = filedialog.askopenfilename(
-        title="Select a PQ-Vault file",
+    """Decrypt multiple PQ-Vault files."""
+
+    input_paths = filedialog.askopenfilenames(
+        title="Select PQ-Vault files to decrypt",
         filetypes=[("PQ-Vault encrypted files", "*.pq")],
     )
-    if not input_path:
+
+    if not input_paths:
         return
 
-    try:
-        default_name = get_original_filename(input_path)
-    except (ValueError, OSError) as error:
-        messagebox.showerror("Invalid File", str(error))
+    if not PRIVATE_KEY_PATH.exists():
+        messagebox.showerror(
+            "Private Key Not Found",
+            "Your private key was not found. Generate keys first.",
+        )
         return
-    
-    output_path = filedialog.asksaveasfilename(
-        title="Save decrypted file",
-        initialfile=default_name,
-        filetypes=[("All files", "*.*")],
+
+    output_directory = filedialog.askdirectory(
+        title="Choose where to save decrypted files"
     )
-    if not output_path:
+
+    if not output_directory:
         return
 
     try:
-        if not PRIVATE_KEY_PATH.exists():
-            raise FileNotFoundError(
-                "Your private key was not found. Generate keys first."
+        private_key = load_private_key(PRIVATE_KEY_PATH)
+    except (ValueError, OSError, UnsupportedAlgorithm) as error:
+        messagebox.showerror("Private Key Error", str(error))
+        return
+
+    successful_files = []
+    failed_files = []
+
+    for input_path in input_paths:
+        input_file = Path(input_path)
+
+        try:
+            original_name = get_original_filename(input_path)
+
+            #use only the filename, never a path from file metadata
+            safe_name = Path(original_name).name
+
+            if safe_name != original_name or safe_name in ("", ".", ".."):
+                raise ValueError("Invalid original filename.")
+
+            output_path = Path(output_directory) / safe_name
+
+            if output_path.exists():
+                failed_files.append(
+                    f"{input_file.name}: Output file already exists."
+                )
+                continue
+
+            decrypt_file(
+                input_path,
+                str(output_path),
+                private_key,
             )
 
-        private_key = load_private_key(PRIVATE_KEY_PATH)
-        decrypt_file(input_path, output_path, private_key)
+            successful_files.append(input_file.name)
 
-        messagebox.showinfo(
-            "Decryption successful",
-            f"Your file was decrypted successfully!\n\n"
-            f"Saved to:\n{output_path}",
-        )
+        except InvalidTag:
+            failed_files.append(
+                f"{input_file.name}: Authentication failed. "
+                "Wrong private key or modified file."
+            )
 
-    except InvalidTag:
-        messagebox.showerror(
-            "Decryption failed",
-            "Authentication failed. The file may have been modified "
-            "or the wrong private key was used.",
-        )
+        except (ValueError, OSError, UnsupportedAlgorithm) as error:
+            failed_files.append(
+                f"{input_file.name}: {error}"
+            )
 
-    except (ValueError, OSError, UnsupportedAlgorithm) as error:
-        messagebox.showerror("Decryption failed", str(error))
+    show_batch_results(
+        "Decryption Results",
+        successful_files,
+        failed_files,
+        output_directory,
+    )
+
+def show_batch_results(title, successful_files, failed_files, output_directory):
+    """Display a summary after batch processing."""
+
+    result_message = (
+        f"Successful: {len(successful_files)}\n"
+        f"Failed: {len(failed_files)}\n\n"
+        f"Output folder:\n{output_directory}"
+    )
+
+    if failed_files:
+        result_message += "\n\nFailed files:\n" + "\n".join(failed_files)
+
+    if successful_files:
+        messagebox.showinfo(title, result_message)
+    else:
+        messagebox.showwarning(title, result_message)
