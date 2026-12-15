@@ -1,6 +1,8 @@
-# PQ-Vault Python Dependencies
-# Python 3.12+
+#PQ-Vault Python Dependencies
+#Python 3.12+
 
-# Cryptographic operations:
-# AES-256-GCM, HKDF-SHA256, and ML-KEM-768 support
+#cryptographic operations: AES-256-GCM, HKDF-SHA256, and ML-KEM-768 support
 cryptography>=48.0.0
+
+#drag and drop support for Tkinter
+tkinterdnd2
