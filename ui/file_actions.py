@@ -9,13 +9,14 @@ from mlkem_utils import load_private_key
 from ui.config import FONT_FAMILY, PRIVATE_KEY_PATH
 from vault import decrypt_file, encrypt_file, get_original_filename
 
-def create_progress_window(title, total_files):
+def create_progress_window(title, total_files, root):
     """Create a window showing batch processing progress."""
 
-    progress_window = tk.Toplevel()
+    progress_window = tk.Toplevel(root)
     progress_window.title(title)
     progress_window.geometry("400x150")
     progress_window.resizable(False, False)
+    progress_window.transient(root)
 
     status_label = tk.Label(
         progress_window,
@@ -45,13 +46,22 @@ def create_progress_window(title, total_files):
 
     return progress_window, status_label, progress_bar, count_label
 
-def encrypt_selected_file(root):
-    """Encrypt multiple files for one verified contact."""
+def encrypt_selected_file(root, input_paths=None):
+    """
+    Encrypt multiple files for one verified contact.
+
+    If input_paths is provided, use those files directly.
+    Otherwise, open the normal file-selection dialog.
+    """
 
     try:
         verified_contacts = get_verified_contacts()
     except (ValueError, OSError) as error:
-        messagebox.showerror("Contact Error", str(error))
+        messagebox.showerror(
+            "Contact Error",
+            str(error),
+            parent=root,
+        )
         return
 
     if not verified_contacts:
@@ -60,6 +70,7 @@ def encrypt_selected_file(root):
             "You don't have any verified contacts yet.\n\n"
             "Please import and verify a contact before encrypting "
             "files for them.",
+            parent=root,
         )
         return
 
@@ -67,6 +78,7 @@ def encrypt_selected_file(root):
     receiver_window.title("Select Receiver")
     receiver_window.geometry("400x400")
     receiver_window.resizable(False, False)
+    receiver_window.transient(root)
 
     tk.Label(
         receiver_window,
@@ -105,16 +117,21 @@ def encrypt_selected_file(root):
         selected_contact = verified_contacts[selection[0]]
         receiver_window.destroy()
 
-        input_paths = filedialog.askopenfilenames(
-            title="Select files to encrypt",
-            filetypes=[("All files", "*.*")],
-        )
+        files_to_encrypt = input_paths
 
-        if not input_paths:
+        if files_to_encrypt is None:
+            files_to_encrypt = filedialog.askopenfilenames(
+                title="Select files to encrypt",
+                filetypes=[("All files", "*.*")],
+                parent=root,
+            )
+
+        if not files_to_encrypt:
             return
 
         output_directory = filedialog.askdirectory(
-            title="Choose where to save encrypted files"
+            title="Choose where to save encrypted files",
+            parent=root,
         )
 
         if not output_directory:
@@ -125,24 +142,32 @@ def encrypt_selected_file(root):
                 selected_contact["id"]
             )
         except (ValueError, OSError, UnsupportedAlgorithm) as error:
-            messagebox.showerror("Encryption Failed", str(error))
+            messagebox.showerror(
+                "Encryption Failed",
+                str(error),
+                parent=root,
+            )
             return
 
         successful_files = []
         failed_files = []
 
         progress_window, status_label, progress_bar, count_label = (
-            create_progress_window("Encrypting Files", len(input_paths))
+            create_progress_window(
+                "Encrypting Files",
+                len(files_to_encrypt),
+                root,
+            )
         )
 
-        for index, input_path in enumerate(input_paths, start=1):
+        for index, input_path in enumerate(files_to_encrypt, start=1):
             input_file = Path(input_path)
 
             status_label.config(
                 text=f"Encrypting: {input_file.name}"
             )
             count_label.config(
-                text=f"{index - 1} / {len(input_paths)} files processed"
+                text=f"{index - 1} / {len(files_to_encrypt)} files processed"
             )
             progress_window.update_idletasks()
 
@@ -157,7 +182,7 @@ def encrypt_selected_file(root):
             else:
                 try:
                     encrypt_file(
-                        input_path,
+                        str(input_file),
                         str(output_path),
                         receiver_public_key,
                     )
@@ -170,7 +195,7 @@ def encrypt_selected_file(root):
 
             progress_bar["value"] = index
             count_label.config(
-                text=f"{index} / {len(input_paths)} files processed"
+                text=f"{index} / {len(files_to_encrypt)} files processed"
             )
             progress_window.update_idletasks()
 
@@ -184,6 +209,7 @@ def encrypt_selected_file(root):
             successful_files,
             failed_files,
             output_directory,
+            root,
         )
 
     tk.Button(
@@ -200,26 +226,37 @@ def encrypt_selected_file(root):
         command=receiver_window.destroy,
     ).pack(pady=5)
 
-def decrypt_selected_file():
-    """Decrypt multiple PQ-Vault files."""
+def decrypt_selected_file(root, input_paths=None):
+    """
+    Decrypt multiple PQ-Vault files.
 
-    input_paths = filedialog.askopenfilenames(
-        title="Select PQ-Vault files to decrypt",
-        filetypes=[("PQ-Vault encrypted files", "*.pq")],
-    )
+    If input_paths is provided, use those files directly.
+    Otherwise, open the normal file-selection dialog.
+    """
 
-    if not input_paths:
+    files_to_decrypt = input_paths
+
+    if files_to_decrypt is None:
+        files_to_decrypt = filedialog.askopenfilenames(
+            title="Select PQ-Vault files to decrypt",
+            filetypes=[("PQ-Vault encrypted files", "*.pq")],
+            parent=root,
+        )
+
+    if not files_to_decrypt:
         return
 
     if not PRIVATE_KEY_PATH.exists():
         messagebox.showerror(
             "Private Key Not Found",
             "Your private key was not found. Generate keys first.",
+            parent=root,
         )
         return
 
     output_directory = filedialog.askdirectory(
-        title="Choose where to save decrypted files"
+        title="Choose where to save decrypted files",
+        parent=root,
     )
 
     if not output_directory:
@@ -228,30 +265,37 @@ def decrypt_selected_file():
     try:
         private_key = load_private_key(PRIVATE_KEY_PATH)
     except (ValueError, OSError, UnsupportedAlgorithm) as error:
-        messagebox.showerror("Private Key Error", str(error))
+        messagebox.showerror(
+            "Private Key Error",
+            str(error),
+            parent=root,
+        )
         return
 
     successful_files = []
     failed_files = []
 
     progress_window, status_label, progress_bar, count_label = (
-        create_progress_window("Decrypting Files", len(input_paths))
+        create_progress_window(
+            "Decrypting Files",
+            len(files_to_decrypt),
+            root,
+        )
     )
 
-    for index, input_path in enumerate(input_paths, start=1):
+    for index, input_path in enumerate(files_to_decrypt, start=1):
         input_file = Path(input_path)
 
         status_label.config(
             text=f"Decrypting: {input_file.name}"
         )
         count_label.config(
-            text=f"{index - 1} / {len(input_paths)} files processed"
+            text=f"{index - 1} / {len(files_to_decrypt)} files processed"
         )
         progress_window.update_idletasks()
 
         try:
-            original_name = get_original_filename(input_path)
-
+            original_name = get_original_filename(str(input_file))
             safe_name = Path(original_name).name
 
             if safe_name != original_name or safe_name in ("", ".", ".."):
@@ -265,7 +309,7 @@ def decrypt_selected_file():
                 )
             else:
                 decrypt_file(
-                    input_path,
+                    str(input_file),
                     str(output_path),
                     private_key,
                 )
@@ -285,7 +329,7 @@ def decrypt_selected_file():
 
         progress_bar["value"] = index
         count_label.config(
-            text=f"{index} / {len(input_paths)} files processed"
+            text=f"{index} / {len(files_to_decrypt)} files processed"
         )
         progress_window.update_idletasks()
 
@@ -293,15 +337,22 @@ def decrypt_selected_file():
     progress_window.update_idletasks()
     progress_window.after(700, progress_window.destroy)
     progress_window.wait_window()
-    
+
     show_batch_results(
         "Decryption Results",
         successful_files,
         failed_files,
         output_directory,
+        root,
     )
 
-def show_batch_results(title, successful_files, failed_files, output_directory):
+def show_batch_results(
+    title,
+    successful_files,
+    failed_files,
+    output_directory,
+    root=None,
+):
     """Display a summary after batch processing."""
 
     result_message = (
@@ -314,6 +365,14 @@ def show_batch_results(title, successful_files, failed_files, output_directory):
         result_message += "\n\nFailed files:\n" + "\n".join(failed_files)
 
     if successful_files:
-        messagebox.showinfo(title, result_message)
+        messagebox.showinfo(
+            title,
+            result_message,
+            parent=root,
+        )
     else:
-        messagebox.showwarning(title, result_message)
+        messagebox.showwarning(
+            title,
+            result_message,
+            parent=root,
+        )

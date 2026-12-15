@@ -1,4 +1,7 @@
 import tkinter as tk
+from tkinter import messagebox
+from pathlib import Path
+from tkinterdnd2 import TkinterDnD, DND_FILES
 
 from ui.config import APP_TITLE, FONT_FAMILY
 from ui.contacts_window import manage_contacts
@@ -7,10 +10,58 @@ from ui.identity_window import show_my_identity
 from ui.key_actions import generate_keys, regenerate_keys
 
 def run_app():
-    root = tk.Tk()
+    root = TkinterDnD.Tk()
     root.title(APP_TITLE)
     root.geometry("520x510")
     root.resizable(False, False)
+
+    def handle_drop(event):
+        """Determine whether dropped files should be encrypted or decrypted."""
+
+        #convert the dropped file list into individual paths
+        dropped_paths = root.tk.splitlist(event.data)
+
+        if not dropped_paths:
+            return
+
+        #validate every dropped item
+        invalid_items = [
+            path for path in dropped_paths
+            if not Path(path).is_file()
+        ]
+
+        if invalid_items:
+            messagebox.showwarning(
+                "Invalid Items",
+                "Please drop files only. Folders and invalid items "
+                "are not supported.",
+                parent=root,
+            )
+            return
+
+        #check whether each file has the .pq extension
+        pq_flags = [
+            Path(path).suffix.lower() == ".pq"
+            for path in dropped_paths
+        ]
+
+        #all files are .pq, it will decrypt
+        if all(pq_flags):
+            decrypt_selected_file(root, dropped_paths)
+
+        #no files are .pq,it will encrypt
+        elif not any(pq_flags):
+            encrypt_selected_file(root, dropped_paths)
+
+        #amixture of .pq and ordinary files, it will not do it 
+        else:
+            messagebox.showwarning(
+                "Mixed File Types",
+                "You dropped a mixture of encrypted and ordinary files.\n\n"
+                "Please drop only .pq files for decryption, "
+                "or ordinary files for encryption.",
+                parent=root,
+            )
 
     tk.Label(
         root,
@@ -90,7 +141,7 @@ def run_app():
         text="Decrypt File",
         font=(FONT_FAMILY, 12, "bold"),
         width=25,
-        command=decrypt_selected_file,
+        command=lambda: decrypt_selected_file(root),
     ).pack(pady=5)
 
     #exit button
@@ -101,4 +152,8 @@ def run_app():
         command=root.destroy,
     ).pack(pady=12)
 
+    #enable drag and drop across the main application window
+    root.drop_target_register(DND_FILES)
+    root.dnd_bind("<<Drop>>", handle_drop)
+    
     root.mainloop()
