@@ -1,6 +1,6 @@
 from pathlib import Path
 import tkinter as tk
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, ttk
 
 from cryptography.exceptions import InvalidTag, UnsupportedAlgorithm
 
@@ -8,6 +8,42 @@ from contact_manager import get_contact_public_key, get_verified_contacts
 from mlkem_utils import load_private_key
 from ui.config import FONT_FAMILY, PRIVATE_KEY_PATH
 from vault import decrypt_file, encrypt_file, get_original_filename
+
+def create_progress_window(title, total_files):
+    """Create a window showing batch processing progress."""
+
+    progress_window = tk.Toplevel()
+    progress_window.title(title)
+    progress_window.geometry("400x150")
+    progress_window.resizable(False, False)
+
+    status_label = tk.Label(
+        progress_window,
+        text="Preparing files...",
+        font=(FONT_FAMILY, 10),
+    )
+    status_label.pack(pady=(20, 10))
+
+    progress_bar = ttk.Progressbar(
+        progress_window,
+        orient="horizontal",
+        mode="determinate",
+        maximum=total_files,
+        length=330,
+    )
+    progress_bar.pack(pady=5)
+
+    count_label = tk.Label(
+        progress_window,
+        text=f"0 / {total_files} files processed",
+        font=(FONT_FAMILY, 9),
+    )
+    count_label.pack(pady=5)
+
+    progress_window.update_idletasks()
+    progress_window.update()
+
+    return progress_window, status_label, progress_bar, count_label
 
 def encrypt_selected_file(root):
     """Encrypt multiple files for one verified contact."""
@@ -95,8 +131,21 @@ def encrypt_selected_file(root):
         successful_files = []
         failed_files = []
 
-        for input_path in input_paths:
+        progress_window, status_label, progress_bar, count_label = (
+            create_progress_window("Encrypting Files", len(input_paths))
+        )
+
+        for index, input_path in enumerate(input_paths, start=1):
             input_file = Path(input_path)
+
+            status_label.config(
+                text=f"Encrypting: {input_file.name}"
+            )
+            count_label.config(
+                text=f"{index - 1} / {len(input_paths)} files processed"
+            )
+            progress_window.update_idletasks()
+
             output_path = Path(output_directory) / (
                 input_file.stem + ".pq"
             )
@@ -105,20 +154,30 @@ def encrypt_selected_file(root):
                 failed_files.append(
                     f"{input_file.name}: Output file already exists."
                 )
-                continue
+            else:
+                try:
+                    encrypt_file(
+                        input_path,
+                        str(output_path),
+                        receiver_public_key,
+                    )
+                    successful_files.append(input_file.name)
 
-            try:
-                encrypt_file(
-                    input_path,
-                    str(output_path),
-                    receiver_public_key,
-                )
-                successful_files.append(input_file.name)
+                except (ValueError, OSError, UnsupportedAlgorithm) as error:
+                    failed_files.append(
+                        f"{input_file.name}: {error}"
+                    )
 
-            except (ValueError, OSError, UnsupportedAlgorithm) as error:
-                failed_files.append(
-                    f"{input_file.name}: {error}"
-                )
+            progress_bar["value"] = index
+            count_label.config(
+                text=f"{index} / {len(input_paths)} files processed"
+            )
+            progress_window.update_idletasks()
+
+        status_label.config(text="Encryption completed!")
+        progress_window.update_idletasks()
+        progress_window.after(700, progress_window.destroy)
+        progress_window.wait_window()
 
         show_batch_results(
             "Encryption Results",
@@ -175,13 +234,24 @@ def decrypt_selected_file():
     successful_files = []
     failed_files = []
 
-    for input_path in input_paths:
+    progress_window, status_label, progress_bar, count_label = (
+        create_progress_window("Decrypting Files", len(input_paths))
+    )
+
+    for index, input_path in enumerate(input_paths, start=1):
         input_file = Path(input_path)
+
+        status_label.config(
+            text=f"Decrypting: {input_file.name}"
+        )
+        count_label.config(
+            text=f"{index - 1} / {len(input_paths)} files processed"
+        )
+        progress_window.update_idletasks()
 
         try:
             original_name = get_original_filename(input_path)
 
-            #use only the filename, never a path from file metadata
             safe_name = Path(original_name).name
 
             if safe_name != original_name or safe_name in ("", ".", ".."):
@@ -193,15 +263,14 @@ def decrypt_selected_file():
                 failed_files.append(
                     f"{input_file.name}: Output file already exists."
                 )
-                continue
+            else:
+                decrypt_file(
+                    input_path,
+                    str(output_path),
+                    private_key,
+                )
 
-            decrypt_file(
-                input_path,
-                str(output_path),
-                private_key,
-            )
-
-            successful_files.append(input_file.name)
+                successful_files.append(input_file.name)
 
         except InvalidTag:
             failed_files.append(
@@ -214,6 +283,17 @@ def decrypt_selected_file():
                 f"{input_file.name}: {error}"
             )
 
+        progress_bar["value"] = index
+        count_label.config(
+            text=f"{index} / {len(input_paths)} files processed"
+        )
+        progress_window.update_idletasks()
+
+    status_label.config(text="Decryption completed!")
+    progress_window.update_idletasks()
+    progress_window.after(700, progress_window.destroy)
+    progress_window.wait_window()
+    
     show_batch_results(
         "Decryption Results",
         successful_files,
