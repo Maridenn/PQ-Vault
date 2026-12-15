@@ -9,8 +9,8 @@ from mlkem_utils import (
 )
 
 from vault import encrypt_file, decrypt_file
+from ui.config import KEY_DIRECTORY
 
-KEY_DIRECTORY = Path("keys")
 PUBLIC_KEY_PATH = KEY_DIRECTORY / "public_key.pem"
 PRIVATE_KEY_PATH = KEY_DIRECTORY / "private_key.pem"
 

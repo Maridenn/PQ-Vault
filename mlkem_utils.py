@@ -9,6 +9,12 @@ from cryptography.hazmat.primitives.serialization import (
     load_pem_private_key
 )
 
+from ui.config import (
+    KEY_DIRECTORY,
+    PUBLIC_KEY_PATH,
+    PRIVATE_KEY_PATH
+)
+
 def generate_mlkem_keys():
     """Generate an ML-KEM-768 key pair."""
 
@@ -32,8 +38,9 @@ def decapsulate_secret(private_key, ciphertext):
 def save_mlkem_keys(
     private_key,
     public_key,
-    key_directory="keys/my_keys"
+    key_directory=KEY_DIRECTORY
 ):
+    """Save an ML-KEM key pair as PEM files."""
     key_directory = Path(key_directory)
     key_directory.mkdir(parents=True, exist_ok=True)
 
@@ -56,11 +63,15 @@ def save_mlkem_keys(
 
     return public_path, private_path
 
-def load_public_key(public_path="keys/my_keys/public_key.pem"):
+def load_public_key(public_path=PUBLIC_KEY_PATH):
+    """Load an ML-KEM public key from a PEM file."""
+
     public_pem = Path(public_path).read_bytes()
     return load_pem_public_key(public_pem)
 
-def load_private_key(private_path="keys/my_keys/private_key.pem"):
+def load_private_key(private_path=PRIVATE_KEY_PATH):
+    """Load an ML-KEM private key from a PEM file."""
+
     private_pem = Path(private_path).read_bytes()
     return load_pem_private_key(
         private_pem,

@@ -232,6 +232,7 @@ __marimo__/
 # Keep the keys folder in Git, but not its contents
 keys/*
 !keys/.gitkeep
+keys_backup/*
 
 #the encrypt and decrypt folders
 encrypt/*

@@ -4,14 +4,14 @@ import hashlib
 from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.serialization import (
-    load_pem_public_key
-)
+from cryptography.hazmat.primitives.serialization import load_pem_public_key
 from cryptography.hazmat.primitives.asymmetric import mlkem
 
-CONTACT_DIRECTORY = Path("keys/contacts")
-PUBLIC_KEY_DIRECTORY = CONTACT_DIRECTORY / "public_keys"
-CONTACTS_FILE = CONTACT_DIRECTORY / "contacts.json"
+from ui.config import (
+    CONTACT_DIRECTORY,
+    PUBLIC_KEY_DIRECTORY,
+    CONTACTS_FILE
+)
 
 def calculate_fingerprint(public_key):
     """
@@ -25,7 +25,6 @@ def calculate_fingerprint(public_key):
 
     fingerprint = hashlib.sha256(public_der).hexdigest()
 
-    #format fingerprint into readable groups
     return ":".join(
         fingerprint[i:i + 4]
         for i in range(0, len(fingerprint), 4)
@@ -58,15 +57,8 @@ def import_contact(name, public_key_path):
 
     fingerprint = calculate_fingerprint(public_key)
 
-    PUBLIC_KEY_DIRECTORY.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-    CONTACT_DIRECTORY.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+    PUBLIC_KEY_DIRECTORY.mkdir(parents=True, exist_ok=True)
+    CONTACT_DIRECTORY.mkdir(parents=True, exist_ok=True)
 
     if CONTACTS_FILE.exists():
         contacts = json.loads(
@@ -159,14 +151,12 @@ def get_contact_public_key(contact_id):
 
             return public_key
 
-    raise ValueError(
-        "Verified contact not found."
-    )
-    
+    raise ValueError("Verified contact not found.")
+
 def verify_contact(contact_id, confirmed_fingerprint):
     """
-    Mark a contact as verified after the user confirms
-    that its fingerprint matches through a trusted channel.
+    Verify a contact after the user confirms the fingerprint
+    through an independent trusted channel.
     """
 
     contacts = get_contacts()

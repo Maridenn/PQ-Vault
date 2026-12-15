@@ -1,12 +1,10 @@
-from pathlib import Path
 from datetime import datetime
 import shutil
 from mlkem_utils import (
     generate_mlkem_keys,
     save_mlkem_keys
 )
-
-KEY_DIRECTORY = Path("keys/my_keys")
+from ui.config import KEY_DIRECTORY
 
 def generate_my_keys(key_directory=KEY_DIRECTORY):
     """
@@ -14,7 +12,7 @@ def generate_my_keys(key_directory=KEY_DIRECTORY):
     Never overwrite existing keys.
     """
 
-    key_directory = Path(key_directory)
+    key_directory.mkdir(parents=True, exist_ok=True)
 
     public_path = key_directory / "public_key.pem"
     private_path = key_directory / "private_key.pem"
@@ -38,7 +36,7 @@ def archive_existing_keys(key_directory=KEY_DIRECTORY):
     Move existing key files into a timestamped archive folder.
     """
 
-    key_directory = Path(key_directory)
+    key_directory = key_directory
 
     public_path = key_directory / "public_key.pem"
     private_path = key_directory / "private_key.pem"
@@ -58,6 +56,7 @@ def archive_existing_keys(key_directory=KEY_DIRECTORY):
     archive_directory = archive_root / timestamp
 
     counter = 1
+
     while archive_directory.exists():
         archive_directory = archive_root / f"{timestamp}_{counter}"
         counter += 1
@@ -76,21 +75,26 @@ def regenerate_my_keys(key_directory=KEY_DIRECTORY):
     """
     Archive existing keys, then generate a new key pair.
     """
-    
-    key_directory = Path(key_directory)
+
+    key_directory.mkdir(parents=True, exist_ok=True)
 
     archive_directory = archive_existing_keys(key_directory)
 
     try:
         new_public, new_private = generate_my_keys(key_directory)
+
     except Exception:
-        #if generation fails, try to restore the archived files
+        #if generation fails, try to restore archived files
         if archive_directory is not None:
             for archived_file in archive_directory.iterdir():
                 destination = key_directory / archived_file.name
 
                 if not destination.exists():
-                    shutil.move(str(archived_file), str(destination))
+                    shutil.move(
+                        str(archived_file),
+                        str(destination)
+                    )
+
         raise
 
     return archive_directory, new_public, new_private
