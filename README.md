@@ -22,7 +22,7 @@ PQ-Vault provides two ways to run the application:
 
 ### Option 1: download the executable
 
-**For Linux users:**
+#### Linux installation
 1. Download the linux executable from the latest release.
 2. Open a terminal in the download directory.
 3. Make the executable runnable:
@@ -43,25 +43,74 @@ chmod +x install.sh
 - pip
 - Tkinter and its system dependencies
 
-#### 1. Clone the repository
+#### Windows installation
 
+**1. Clone the repository**
+
+```powershell
+git clone https://github.com/Maridenn/PQ-Vault.git
+cd PQ-Vault
+```
+
+**2. Create a virtual environment**
+
+```powershell
+python -m venv .venv
+```
+
+**3. Install dependencies**
+
+Run pip directly through the virtual environment's Python executable:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+**4. Run PQ-Vault**
+
+```powershell
+.\.venv\Scripts\python.exe gui.py
+```
+
+**Alternative: Activate the virtual environment**
+
+If you prefer to activate the environment before running commands, use:
+
+For PowerShell (default VS Code terminal):
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+For Command Prompt (CMD):
+
+```bat
+.venv\Scripts\activate.bat
+```
+
+If PowerShell blocks script execution, run the following command and activate the environment again:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
+
+Then install dependencies and run the application:
+
+```powershell
+python -m pip install -r requirements.txt
+python gui.py
+```
+
+#### Linux / macOS installation
+
+**1. Clone the repository**
 ```bash
 git clone https://github.com/Maridenn/PQ-Vault.git
 
 cd PQ-Vault
 ```
 
-#### 2. Create a virtual environment
-
-**Windows:**
-
-```bash
-python -m venv .venv
-
-.venv\Scripts\activate
-```
-
-**Linux / macOS:**
+**2. Create a virtual environment**
 
 ```bash
 python3 -m venv .venv
@@ -69,13 +118,13 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-#### 3. Install dependencies
+**3. Install dependencies**
 
 ```bash
 pip install -r requirements.txt
 ```
 
-#### 4. Launch PQ-Vault
+**4. Launch PQ-Vault**
 
 ```bash
 python gui.py
