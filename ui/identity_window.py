@@ -105,12 +105,6 @@ def show_my_identity(root):
         identity_window.clipboard_append(fingerprint)
         identity_window.update()
 
-        messagebox.showinfo(
-            "Copied",
-            "Fingerprint copied to clipboard!",
-            parent=identity_window,
-        )
-
     tk.Button(
         identity_window,
         text="Copy Fingerprint",
