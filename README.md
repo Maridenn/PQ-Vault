@@ -34,6 +34,28 @@ chmod +x install.sh
 ```bash
 ./install.sh
 ```
+**Important: Linux Installation Permissions**
+
+The installer places the application, icon, and desktop launcher inside your home directory under `~/.local/`.
+
+**Do not run `install.sh` with `sudo`.** Using `sudo` may cause the installer to use `/root/.local` instead of your personal installation directory.
+
+If you encounter a permission error when installing, check the ownership of your local installation directories:
+
+```bash
+ls -ld ~/.local ~/.local/opt ~/.local/share
+```
+
+If these directories are owned by `root` because of a previous installation attempt, you may need to restore ownership of your own `.local` directory:
+
+```bash
+sudo chown -R "$USER":"$(id -gn)" "$HOME/.local"
+```
+
+Only run this ownership command if you have confirmed that the directory belongs to your user and was accidentally made root-owned.
+
+After correcting the permissions, run the installer normally without `sudo`.
+
 ### Option 2: run from source
 
 #### Prerequisites
