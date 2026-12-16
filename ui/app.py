@@ -8,7 +8,7 @@ from ui.config import APP_TITLE, FONT_FAMILY
 from ui.contacts_window import manage_contacts
 from ui.file_actions import decrypt_selected_file, encrypt_selected_file
 from ui.identity_window import show_my_identity
-from ui.key_actions import generate_keys, regenerate_keys
+from ui.key_actions import generate_keys
 
 def run_app():
     root = TkinterDnD.Tk()
@@ -108,14 +108,6 @@ def run_app():
         font=(FONT_FAMILY, 11),
         width=25,
         command=generate_keys,
-    ).pack(pady=4)
-
-    tk.Button(
-        root,
-        text="Regenerate Keys",
-        font=(FONT_FAMILY, 11),
-        width=25,
-        command=regenerate_keys,
     ).pack(pady=4)
 
     #contact and identity section
