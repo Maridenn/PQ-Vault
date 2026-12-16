@@ -1,5 +1,6 @@
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, filedialog
+import shutil
 
 from contact_manager import calculate_fingerprint
 from mlkem_utils import load_public_key
@@ -24,7 +25,7 @@ def show_my_identity(root):
 
     identity_window = tk.Toplevel(root)
     identity_window.title("My Identity")
-    identity_window.geometry("550x300")
+    identity_window.geometry("550x350")
     identity_window.resizable(False, False)
 
     tk.Label(
@@ -46,11 +47,51 @@ def show_my_identity(root):
         wraplength=500,
     ).pack(pady=5)
 
+    def export_public_key():
+        destination = filedialog.asksaveasfilename(
+            parent=identity_window,
+            title="Export Public Key",
+            initialfile="public_key.pem",
+            defaultextension=".pem",
+            filetypes=[
+                ("PEM files", "*.pem"),
+                ("All files", "*.*"),
+            ],
+        )
+
+        #user cancelled the dialog
+        if not destination:
+            return
+
+        try:
+            shutil.copy2(PUBLIC_KEY_PATH, destination)
+
+            messagebox.showinfo(
+                "Export Successful",
+                "Your public key has been exported successfully.\n\n"
+                f"Saved to:\n{destination}",
+                parent=identity_window,
+            )
+
+        except Exception as error:
+            messagebox.showerror(
+                "Export Failed",
+                f"Could not export your public key:\n{error}",
+                parent=identity_window,
+            )
+
+    tk.Button(
+        identity_window,
+        text="Export Public Key",
+        command=export_public_key,
+        width=20,
+    ).pack(pady=8)
+
     tk.Label(
         identity_window,
         text="Your Public Key Fingerprint:",
         font=(FONT_FAMILY, 11, "bold"),
-    ).pack(pady=(15, 5))
+    ).pack(pady=(10, 5))
 
     fingerprint_entry = tk.Entry(
         identity_window, width=65, justify="center"
@@ -64,7 +105,11 @@ def show_my_identity(root):
         identity_window.clipboard_append(fingerprint)
         identity_window.update()
 
-        messagebox.showinfo("Copied", "Fingerprint copied to clipboard!")
+        messagebox.showinfo(
+            "Copied",
+            "Fingerprint copied to clipboard!",
+            parent=identity_window,
+        )
 
     tk.Button(
         identity_window,
