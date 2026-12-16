@@ -9,6 +9,31 @@ from mlkem_utils import load_private_key
 from ui.config import FONT_FAMILY, PRIVATE_KEY_PATH
 from vault import decrypt_file, encrypt_file, get_original_filename
 
+def get_unique_output_path(output_directory, filename):
+    """
+    Return an available output path.
+    If the filename already exists, append a number.
+    """
+
+    output_path = Path(output_directory) / filename
+
+    if not output_path.exists():
+        return output_path
+
+    counter = 1
+
+    while True:
+        new_filename = (
+            f"{output_path.stem} ({counter}){output_path.suffix}"
+        )
+
+        new_path = output_path.with_name(new_filename)
+
+        if not new_path.exists():
+            return new_path
+
+        counter += 1
+
 def create_progress_window(title, total_files, root):
     """Create a window showing batch processing progress."""
 
@@ -171,28 +196,24 @@ def encrypt_selected_file(root, input_paths=None):
             )
             progress_window.update_idletasks()
 
-            output_path = Path(output_directory) / (
-                input_file.stem + ".pq"
+            output_path = get_unique_output_path(
+                output_directory,
+                input_file.stem + ".pq",
             )
 
-            if output_path.exists():
-                failed_files.append(
-                    f"{input_file.name}: Output file already exists."
+            try:
+                encrypt_file(
+                    str(input_file),
+                    str(output_path),
+                    receiver_public_key,
                 )
-            else:
-                try:
-                    encrypt_file(
-                        str(input_file),
-                        str(output_path),
-                        receiver_public_key,
-                    )
-                    successful_files.append(input_file.name)
+                successful_files.append(output_path.name)
 
-                except (ValueError, OSError, UnsupportedAlgorithm) as error:
-                    failed_files.append(
-                        f"{input_file.name}: {error}"
-                    )
-
+            except (ValueError, OSError, UnsupportedAlgorithm) as error:
+                failed_files.append(
+                    f"{input_file.name}: {error}"
+                )
+                
             progress_bar["value"] = index
             count_label.config(
                 text=f"{index} / {len(files_to_encrypt)} files processed"
@@ -301,20 +322,18 @@ def decrypt_selected_file(root, input_paths=None):
             if safe_name != original_name or safe_name in ("", ".", ".."):
                 raise ValueError("Invalid original filename.")
 
-            output_path = Path(output_directory) / safe_name
+            output_path = get_unique_output_path(
+                output_directory,
+                safe_name,
+            )
 
-            if output_path.exists():
-                failed_files.append(
-                    f"{input_file.name}: Output file already exists."
-                )
-            else:
-                decrypt_file(
-                    str(input_file),
-                    str(output_path),
-                    private_key,
-                )
+            decrypt_file(
+                str(input_file),
+                str(output_path),
+                private_key,
+            )
 
-                successful_files.append(input_file.name)
+            successful_files.append(output_path.name)
 
         except InvalidTag:
             failed_files.append(
@@ -357,12 +376,26 @@ def show_batch_results(
 
     result_message = (
         f"Successful: {len(successful_files)}\n"
-        f"Failed: {len(failed_files)}\n\n"
-        f"Output folder:\n{output_directory}"
+        f"Failed: {len(failed_files)}"
     )
 
+    if successful_files:
+        result_message += (
+            "\n\nSuccessfully processed files:\n"
+            + "\n".join(
+                f"- {filename}" for filename in successful_files
+            )
+        )
+
     if failed_files:
-        result_message += "\n\nFailed files:\n" + "\n".join(failed_files)
+        result_message += (
+            "\n\nFailed files:\n"
+            + "\n".join(failed_files)
+        )
+
+    result_message += (
+        f"\n\nOutput folder:\n{output_directory}"
+    )
 
     if successful_files:
         messagebox.showinfo(
