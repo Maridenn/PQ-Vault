@@ -13,34 +13,57 @@
 
 </div>
 
----
-## Quick start/ Installation
+## Table of Contents
+
+- [Quick Start / Installation](#quick-start--installation)
+- [Project Overview](#project-overview)
+- [Project Features](#project-features)
+- [Graphical User Interface](#graphical-user-interface)
+- [Basic Usage](#basic-usage)
+- [Cryptographic Architecture](#cryptographic-architecture)
+  - [Encryption Process](#encryption-process)
+  - [Decryption Process](#decryption-process)
+- [Encrypted File Format](#encrypted-file-format)
+- [Key Generation and Protection](#key-generation-and-protection)
+  - [Key and Data Storage](#key-and-data-storage)
+- [Technology Stack](#technology-stack)
+- [Project Structure](#project-structure)
+- [Limitations](#limitations)
+- [Future Improvements](#future-improvements)
+- [References](#references)
+
+## Quick Start / Installation
+
 PQ-Vault provides two ways to run the application:
 
-- **Prebuilt executable:** download a ready to run application from the gitHub releases page.
-- **Run from source:** clone the repository, install the required dependencies, and launch the application using Python.
+- **Prebuilt executable:** Download a ready-to-run application from the [GitHub Releases](https://github.com/Maridenn/PQ-Vault/releases) page.
+- **Run from source:** Clone the repository, install the required dependencies, and launch the application using Python.
 
-### Option 1: download the executable
+### Option 1: Download a Prebuilt Executable
 
-#### Linux installation
-1. Download the linux executable from the latest release.
-2. Open a terminal in the download directory.
-3. Make the executable runnable:
+#### Linux Installation
+
+**Recommended: Automatic Installation**
+
+1. Download `PQ-Vault-Linux-x86_64-v0.1.0.zip` from the [latest release](https://github.com/Maridenn/PQ-Vault/releases).
+2. Extract the ZIP file.
+3. Open a terminal inside the extracted `release-package` directory.
+4. Make the installer executable and run it:
+
 ```bash
 chmod +x install.sh
-```
-4. Launch PQ-Vault:
-
-```bash
 ./install.sh
 ```
+
+The installer installs PQ-Vault, its application icon, and a desktop launcher. You can then launch PQ-Vault from your application menu.
+
 **Important: Linux Installation Permissions**
 
 The installer places the application, icon, and desktop launcher inside your home directory under `~/.local/`.
 
-**Do not run `install.sh` with `sudo`.** Using `sudo` may cause the installer to use `/root/.local` instead of your personal installation directory.
+Do not run `install.sh` with `sudo`. Using `sudo` may cause the installer to use `/root/.local` instead of your personal installation directory.
 
-If you encounter a permission error when installing, check the ownership of your local installation directories:
+If you encounter a permission error, check the ownership of your local installation directories:
 
 ```bash
 ls -ld ~/.local ~/.local/opt ~/.local/share
@@ -56,7 +79,49 @@ Only run this ownership command if you have confirmed that the directory belongs
 
 After correcting the permissions, run the installer normally without `sudo`.
 
-### Option 2: run from source
+**Alternative: Standalone Executable**
+
+1. Download `PQ-Vault-Linux-x86_64` from the release.
+2. Open a terminal in the download directory.
+3. Make the executable runnable:
+
+```bash
+chmod +x PQ-Vault-Linux-x86_64
+```
+
+4. Launch PQ-Vault:
+
+```bash
+./PQ-Vault-Linux-x86_64
+```
+
+#### Windows Installation
+
+**Recommended: Windows Installer**
+
+1. Download `PQ-Vault-Windows-Setup-x86_64-v0.1.0.exe` from the [latest release](https://github.com/Maridenn/PQ-Vault/releases).
+2. Run the downloaded installer.
+3. Follow the installation instructions.
+4. Launch PQ-Vault from the Windows Start Menu.
+
+The installer installs PQ-Vault for the current Windows user and does not require administrator privileges.
+
+**Alternative: Standalone Executable**
+
+1. Download `PQ-Vault.exe` from the release.
+2. Double-click the executable to launch PQ-Vault.
+
+No separate installation is required.
+
+**Important: Windows Antivirus Notice**
+
+Some antivirus engines may flag the Windows executable or installer as suspicious or potentially malicious. These detections have not yet been independently confirmed as false positives.
+
+Most tested antivirus engines did not report detections, but a small number did.
+
+Please review any security warnings carefully before running the application. Do not disable antivirus protection simply to install or run PQ-Vault.
+
+### Option 2: Run from Source
 
 #### Prerequisites
 
@@ -65,7 +130,7 @@ After correcting the permissions, run the installer normally without `sudo`.
 - pip
 - Tkinter and its system dependencies
 
-#### Windows installation
+#### Windows Installation
 
 **1. Clone the repository**
 
@@ -98,7 +163,7 @@ Run pip directly through the virtual environment's Python executable:
 
 If you prefer to activate the environment before running commands, use:
 
-For PowerShell (default VS Code terminal):
+For PowerShell:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
@@ -123,12 +188,12 @@ python -m pip install -r requirements.txt
 python gui.py
 ```
 
-#### Linux / macOS installation
+#### Linux / macOS Installation
 
 **1. Clone the repository**
+
 ```bash
 git clone https://github.com/Maridenn/PQ-Vault.git
-
 cd PQ-Vault
 ```
 
@@ -136,7 +201,6 @@ cd PQ-Vault
 
 ```bash
 python3 -m venv .venv
-
 source .venv/bin/activate
 ```
 
@@ -292,10 +356,9 @@ PQ-Vault is designed to prevent accidental replacement of existing cryptographic
 The key generation workflow follows these rules:
 
 1. When no key pair exists, the user can generate a new ML-KEM-768 key pair.
-2. When a key pair already exists, selecting Generate Keys displays a message explaining that keys already exist.
-3. The application does not automatically overwrite an existing key pair.
-4. A separate Regenerate Keys option allows intentional key replacement after a warning and explicit confirmation.
-5. Previous key pairs should be preserved so users can still decrypt files encrypted using their older public keys.
+2. When a key pair already exists, selecting Generate Keys prompts the user to confirm whether they want to archive the existing keys and generate a new pair.
+3. Existing keys are archived before replacement.
+4. Users should preserve their archived private keys because they may be needed to recover older encrypted files.
 
 **Important:** Losing a private key may result in permanent loss of access to files encrypted using its matching public key. Users should keep secure backups of their private keys.
 
@@ -316,7 +379,7 @@ The application data directory is:
 The application data directory is:
 
 ```text
-C:\Users\<username>\.pq-vault\
+%USERPROFILE%\.pq-vault\
 ```
 
 **Directory Structure**
@@ -430,7 +493,6 @@ Possible extensions beyond the initial project scope include:
 - Public Key Infrastructure (PKI) and certificate-based identity verification.
 - Multi-recipient encryption.
 - Improved encrypted-file history and storage management.
-- Packaging the GUI into standalone executables for easier distribution.
 - Performance benchmarking against traditional key-establishment approaches.
 - Integration with network-based file transfer.
 - Additional post-quantum cryptographic experimentation.
