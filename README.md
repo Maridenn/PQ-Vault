@@ -27,12 +27,12 @@ PQ-Vault provides two ways to run the application:
 2. Open a terminal in the download directory.
 3. Make the executable runnable:
 ```bash
-chmod +x PQ-Vault-Linux-x86_64
+chmod +x install.sh
 ```
 4. Launch PQ-Vault:
 
 ```bash
-./PQ-Vault-Linux-x86_64
+./install.sh
 ```
 ### Option 2: run from source
 
@@ -228,29 +228,52 @@ The key generation workflow follows these rules:
 
 **Important:** Losing a private key may result in permanent loss of access to files encrypted using its matching public key. Users should keep secure backups of their private keys.
 
-### Local Data Storage
+### Key and Data Storage
 
-PQ-Vault stores user-specific cryptographic data separately from the application source code.
+PQ-Vault stores user data separately from the application executable. This ensures that personal keys and contact information remain available even when the application is updated or reinstalled.
 
-The application uses Python's `Path.home()` to determine the current user's home directory and creates a `.pq-vault` directory for storing application data.
+**Linux and macOS**
 
-The default storage locations are:
+The application data directory is:
 
-| Operating System | Application Data Directory |
-|---|---|
-| Linux | `~/.pq-vault/` |
-| macOS | `~/.pq-vault/` |
-| Windows | `C:\Users\<username>\.pq-vault\` |
+```text
+~/.pq-vault/
+```
 
-The directory contains:
+**Windows**
 
-- **My Keys:** The user's public and private ML-KEM-768 keys.
-- **Archived Keys:** Previously generated key pairs.
-- **Contacts:** Imported public keys and contact information.
+The application data directory is:
 
-The application creates the required directories automatically when needed.
+```text
+C:\Users\<username>\.pq-vault\
+```
 
-**Important:** Private keys are currently stored as unencrypted PEM files. Users must protect their application data directory and maintain secure backups of their private keys. Never share or upload private keys to public repositories.
+**Directory Structure**
+
+```text
+.pq-vault/
+├── keys/
+│   ├── my_keys/
+│   │   ├── public_key.pem
+│   │   └── private_key.pem
+│   │
+│   └── contacts/
+│       ├── public_keys/
+│       └── contacts.json
+```
+
+- `public_key.pem`: Your ML-KEM-768 public key.
+- `private_key.pem`: Your ML-KEM-768 private key.
+- `public_keys/`: Public keys imported from your contacts.
+- `contacts.json`: Contact information and verification records.
+
+**Important Security Notes**
+
+- Private keys are stored locally as unencrypted PEM files. Protect your computer and restrict access to these files.
+- Never share your private key.
+- Back up your private key securely. Losing it may result in permanent loss of access to files encrypted for you.
+- Uninstalling PQ-Vault using the provided Linux installer does not delete your personal keys or contacts.
+- Removing the application executable does not automatically remove the `.pq-vault` data directory.
 
 ## Technology Stack
 
