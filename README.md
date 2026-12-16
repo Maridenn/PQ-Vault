@@ -16,6 +16,12 @@
 ## Table of Contents
 
 - [Quick Start / Installation](#quick-start--installation)
+   - [Option 1: Download a Prebuilt Executable](#option-1-download-a-prebuilt-executable)
+      - [Linux Installation](#linux-installation)
+      - [Windows Installation](#windows-installation)
+   - [Option 2: Run from Source](#option-2-run-from-source)
+      - [Linux / macOS Installation](#linux--macos-installation)
+      - [Windows Installation](#windows-installation-1)
 - [Project Overview](#project-overview)
 - [Project Features](#project-features)
 - [Graphical User Interface](#graphical-user-interface)
@@ -130,6 +136,34 @@ Please review any security warnings carefully before running the application. Do
 - pip
 - Tkinter and its system dependencies
 
+#### Linux / macOS Installation
+
+**1. Clone the repository**
+
+```bash
+git clone https://github.com/Maridenn/PQ-Vault.git
+cd PQ-Vault
+```
+
+**2. Create a virtual environment**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+**3. Install dependencies**
+
+```bash
+pip install -r requirements.txt
+```
+
+**4. Launch PQ-Vault**
+
+```bash
+python gui.py
+```
+
 #### Windows Installation
 
 **1. Clone the repository**
@@ -185,34 +219,6 @@ Then install dependencies and run the application:
 
 ```powershell
 python -m pip install -r requirements.txt
-python gui.py
-```
-
-#### Linux / macOS Installation
-
-**1. Clone the repository**
-
-```bash
-git clone https://github.com/Maridenn/PQ-Vault.git
-cd PQ-Vault
-```
-
-**2. Create a virtual environment**
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-**3. Install dependencies**
-
-```bash
-pip install -r requirements.txt
-```
-
-**4. Launch PQ-Vault**
-
-```bash
 python gui.py
 ```
 
